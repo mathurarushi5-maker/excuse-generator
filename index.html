@@ -1,921 +1,849 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#16202E">
   <title>Late Again? Blame the Universe.</title>
+  <!--
+    THESIS: The app is the office attendance and overtime card that the time clock punches. It refuses the generator card plus stats dashboard.
+    OWN-WORLD: Greenbar ledger stock, carbon ink and violet rubber-stamp ink. Square die-cut edges, 1px printed rules, punched holes and stamp impressions. Condensed grotesk for printed headings; mono only for clock imprints and numbers.
+    STORY: The manager pings at 7:42 PM. You set the desperation lever and punch, and a sendable reason is printed on your card. You copy it, file it in the muster register, and later stamp it WORKED or CAUGHT.
+    FIRST VIEWPORT: On the left, the dark time clock holds the ping, the manager tags, the lever and the PUNCH die. On the right, today's card shows the printed reason, the manager's remarks, trust, and the designation ladder.
+    MOTION: Mechanical. The die tumbles in quarter turns and the print head reveals the line in steps. The stamp thuds in 140ms. Reduced motion is instant.
+  -->
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --stock: #E4EBE1;
+      --band: #D3DECF;
+      --desk: #C3D0BF;
+      --ink: #16202E;
+      --ink-2: #3B4856;
+      --violet: #5A2DB0;
+      --on-ink: #E4EBE1;
+      --on-ink-2: #A9B6AE;
 
+      --display: "Avenir Next Condensed", "Helvetica Neue Condensed", "Arial Narrow", "Roboto Condensed", "sans-serif-condensed", "Helvetica Neue", Arial, sans-serif;
+      --text: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+      --t-xs: 0.75rem;
+      --t-sm: 0.875rem;
+      --t-md: 1rem;
+      --t-lg: 1.25rem;
+      --t-xl: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
+      --t-2xl: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+      --t-3xl: clamp(2.5rem, 1.6rem + 3vw, 4rem);
+
+      --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+      --radius: 0;
+      --rule: 1px solid var(--ink);
+      --rule-soft: 1px solid rgba(22, 32, 46, 0.28);
+      --rule-on-ink: 1px solid rgba(228, 235, 225, 0.22);
+      --hole: 10px;
+
+      --press: 140ms cubic-bezier(0.2, 0.9, 0.25, 1);
+      --slide: 220ms cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
       min-height: 100vh;
-      background: #fffdf7;
-      color: #1a1614;
-      font-family: 'Georgia', serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2rem 1rem 4rem;
+      background: var(--desk);
+      color: var(--ink);
+      font: 400 var(--t-md)/1.5 var(--text);
+      -webkit-font-smoothing: antialiased;
     }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border-radius: var(--radius); }
+    button:disabled { cursor: not-allowed; }
+    :focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+    .clock :focus-visible { outline-color: var(--on-ink); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    h1 {
-      font-size: clamp(1.4rem, 3.5vw, 2.2rem);
-      text-align: center;
-      color: #f4511e;
-      margin-bottom: 0.3rem;
-      margin-top: 0.5rem;
-    }
-    .subtitle {
-      font-size: 0.88rem;
-      color: #9a8a84;
-      text-align: center;
-      font-style: italic;
-      margin-bottom: 1.8rem;
-    }
-
-    /* ── Main layout ── */
-    .main {
-      display: flex;
-      gap: 2rem;
-      align-items: flex-start;
-      max-width: 820px;
-      width: 100%;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    /* ── Boss panel ── */
-    .boss-panel {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
-      flex-shrink: 0;
-    }
-
-    .boss-label {
-      font-size: 0.72rem;
+    .display {
+      font-family: var(--display);
+      font-stretch: condensed;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #9a8a84;
-      margin-top: 0.6rem;
-    }
-
-    .boss-svg-wrap {
-      position: relative;
-      width: 130px;
-      height: 150px;
-    }
-
-    #boss-svg {
-      width: 130px;
-      height: 150px;
-    }
-
-    /* shake animation for chaos mode */
-    @keyframes shake {
-      0%,100% { transform: translateX(0); }
-      20% { transform: translateX(-3px) rotate(-1deg); }
-      40% { transform: translateX(3px) rotate(1deg); }
-      60% { transform: translateX(-2px); }
-      80% { transform: translateX(2px); }
-    }
-    .boss-svg-wrap.shaking { animation: shake 0.5s ease infinite; }
-
-    .speech-bubble {
-      background: #fff3eb;
-      border: 1.5px solid #f0d5c8;
-      border-radius: 12px;
-      padding: 0.7rem 1rem;
-      font-size: 0.82rem;
-      color: #1a1614;
-      line-height: 1.5;
-      max-width: 160px;
-      text-align: center;
-      position: relative;
-      font-style: italic;
-      transition: border-color 0.3s;
-      min-height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .speech-bubble::before {
-      content: '';
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      border: 5px solid transparent;
-      border-bottom-color: #f0d5c8;
-    }
-    .speech-bubble.chaos { border-color: #e91e8c; }
-    .speech-bubble.chaos::before { border-bottom-color: #e91e8c; }
-    .speech-bubble.mild  { border-color: #0ea5e9; }
-    .speech-bubble.mild::before  { border-bottom-color: #0ea5e9; }
-
-    /* ── Right panel ── */
-    .right-panel {
-      flex: 1;
-      min-width: 280px;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-    }
-
-    /* ── Controls ── */
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 1.2rem;
-      flex-wrap: wrap;
-    }
-    .slider-group { display: flex; flex-direction: column; gap: 0.4rem; flex:1; min-width: 160px; }
-    .slider-label { font-size: 0.75rem; color: #9a8a84; text-transform: uppercase; letter-spacing: 1px; }
-    .slider-row { display: flex; align-items: center; gap: 0.6rem; }
-    .slider-end {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.15rem;
-      white-space: nowrap;
-    }
-    .slider-end .slider-emoji { font-size: 1.6rem; line-height: 1; }
-    .slider-end .slider-label-text { font-size: 0.65rem; color: #9a8a84; letter-spacing: 0.5px; }
-    .slider-value { font-size: 1rem; font-weight: bold; color: #f4511e; min-width: 1.5rem; text-align: center; }
-
-    input[type=range] {
-      -webkit-appearance: none;
-      flex: 1;
-      height: 5px;
-      border-radius: 3px;
-      background: #f0d5c8;
-      outline: none;
-      cursor: pointer;
-    }
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px; height: 18px;
-      border-radius: 50%;
-      background: #f4511e;
-      cursor: pointer;
-      border: 2px solid #fffdf7;
-    }
-
-    .btn {
-      background: #1a1614;
-      color: #fffdf7;
-      border: none;
-      padding: 0.75rem 1.5rem;
-      font-size: 0.95rem;
-      font-weight: bold;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: transform 0.1s, background 0.2s;
-      white-space: nowrap;
-    }
-    .btn:hover { background: #d13a0d; }
-    .btn:active { transform: scale(0.97); }
-
-    /* ── Dice button ── */
-    .dice-btn {
-      width: 76px;
-      height: 76px;
-      background: #1a1614;
-      border: none;
-      border-radius: 18px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 4px 0 #0a0807;
-      transition: box-shadow 0.1s, transform 0.1s;
-      padding: 0;
-    }
-    .dice-btn:hover { background: #f4511e; box-shadow: 0 4px 0 #a33d1e; }
-    .dice-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0a0807; }
-    .dice-face { width: 52px; height: 52px; }
-
-    @keyframes tumble {
-      0%   { transform: rotate(0deg)   scale(1);    }
-      20%  { transform: rotate(-25deg) scale(1.12); }
-      45%  { transform: rotate(18deg)  scale(0.93); }
-      65%  { transform: rotate(-12deg) scale(1.06); }
-      82%  { transform: rotate(6deg)   scale(0.98); }
-      100% { transform: rotate(0deg)   scale(1);    }
-    }
-    .dice-btn.rolling { animation: tumble 0.45s ease; }
-
-    .btn-sm {
-      background: #fff3eb;
-      color: #1a1614;
-      border: 1px solid #f0d5c8;
-      padding: 0.45rem 1rem;
-      font-size: 0.82rem;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-sm:hover { background: #f5d5c0; }
-
-    /* ── Excuse card ── */
-    .card {
-      background: #fff3eb;
-      border: 1px solid #f0d5c8;
-      border-radius: 14px;
-      padding: 1.8rem 1.5rem;
-      height: 220px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      position: relative;
-      transition: border-color 0.3s;
-    }
-    .card.chaos { border-color: #e91e8c; }
-    .card.mild  { border-color: #0ea5e9; }
-
-    .level-badge {
-      position: absolute;
-      top: -13px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #f4511e;
-      color: #1a1614;
-      font-size: 0.7rem;
-      font-weight: bold;
-      padding: 0.18rem 0.85rem;
-      border-radius: 99px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      white-space: nowrap;
-    }
-    .card.chaos .level-badge { background: #e91e8c; color: #fffdf7; }
-    .card.mild  .level-badge { background: #0ea5e9; color: #fffdf7; }
-
-    .excuse-text {
-      font-size: clamp(0.95rem, 2vw, 1.15rem);
-      line-height: 1.7;
-      color: #1a1614;
-      opacity: 0;
-      transform: translateY(8px);
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-    .excuse-text.visible { opacity: 1; transform: translateY(0); }
-
-    /* ── Log row ── */
-    .log-row {
-      display: flex;
-      gap: 0.6rem;
-      align-items: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s;
-    }
-    .log-row.visible { opacity: 1; pointer-events: all; }
-    .card-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-    .action-btn {
-      flex: 1;
-      padding: 0.5rem 1rem;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1.5px solid;
-      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    }
-    .copy-action-btn { background: #fff3eb; border-color: #f0d5c8; color: #1a1614; }
-    .copy-action-btn:hover { background: #f5d5c0; transform: translateY(-1px); }
-    .copy-action-btn.copied { background: #d4f7d4; border-color: #86efac; }
-    .log-action-btn { background: #1a1614; border-color: #1a1614; color: #fffdf7; }
-    .log-action-btn:hover { background: #333; transform: translateY(-1px); }
-    .action-btn:active { transform: translateY(0); }
-    .log-corner-btn {
-      background: #fff3eb;
-      border: 1px solid #f0d5c8;
-      border-radius: 10px;
-      padding: 0.4rem 0.65rem;
-      font-size: 1.15rem;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.02em;
       line-height: 1;
     }
-    .log-corner-btn:hover { background: #f5d5c0; transform: scale(1.08); }
-    .log-corner-btn:active { transform: scale(0.94); }
-    .outcome-prompt {
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-    }
-    .outcome-label {
-      font-size: 0.65rem;
-      color: #9a8a84;
-      white-space: nowrap;
-    }
-    .outcome-btn { font-size: 0.9rem; padding: 0.2rem 0.4rem; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-    /* ── Personality picker ── */
-    .personality-picker {
-      display: flex;
-      gap: 0.3rem;
-      margin-top: 0.3rem;
-    }
-    .personality-btn {
-      background: #fff3eb;
-      border: 1px solid #f0d5c8;
-      border-radius: 8px;
-      padding: 0.2rem 0.45rem;
-      font-size: 1rem;
-      cursor: pointer;
-      opacity: 0.45;
-      transition: opacity 0.15s, border-color 0.15s, transform 0.1s;
-    }
-    .personality-btn:hover { opacity: 0.8; transform: scale(1.1); }
-    .personality-btn.active { opacity: 1; border-color: #f4511e; }
-
-    /* ── Outcome in tracker ── */
-    .outcome-cell { white-space: nowrap; }
-    .outcome-pick {
-      background: none;
-      border: 1px solid #f0d5c8;
-      border-radius: 6px;
-      padding: 0.15rem 0.35rem;
-      font-size: 0.9rem;
-      cursor: pointer;
-      margin-right: 0.2rem;
-      transition: background 0.12s, transform 0.1s;
-    }
-    .outcome-pick:hover { background: #fff3eb; transform: scale(1.15); }
-    .outcome-set { font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.4rem; border-radius: 6px; }
-    .outcome-set.won { background: #d4f7d4; color: #166534; }
-    .outcome-set.lost { background: #fee2e2; color: #991b1b; }
-    .log-toast {
-      font-size: 0.78rem;
-      color: #9a8a84;
-      text-align: right;
-      height: 1rem;
-      transition: opacity 0.3s;
+    /* ── Desk layout ── */
+    .desk {
+      display: grid;
+      grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+      min-height: 100vh;
     }
 
-    /* ── Tracker ── */
-    .tracker-section {
-      max-width: 820px;
-      width: 100%;
-      margin-top: 2rem;
-    }
-
-    .tracker-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #fff3eb;
-      border: 1px solid #f0d5c8;
-      border-radius: 10px;
-      padding: 0.8rem 1.2rem;
-      cursor: pointer;
-      user-select: none;
-    }
-    .tracker-toggle:hover { border-color: #e0b8a0; }
-    .tracker-toggle-title { font-size: 0.9rem; color: #f4511e; font-weight: bold; }
-    .tracker-toggle-meta { font-size: 0.8rem; color: #9a8a84; }
-    .chevron { font-size: 0.8rem; color: #9a8a84; transition: transform 0.2s; }
-    .chevron.open { transform: rotate(180deg); }
-
-    .tracker-body {
-      display: none;
-      border: 1px solid #f0d5c8;
-      border-top: none;
-      border-radius: 0 0 10px 10px;
-      overflow: hidden;
-    }
-    .tracker-body.open { display: block; }
-
-    .tracker-empty {
-      padding: 1.5rem;
-      text-align: center;
-      color: #9a8a84;
-      font-size: 0.85rem;
-      font-style: italic;
-    }
-
-    .tracker-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-    .tracker-table th {
-      background: #fde8d8;
-      color: #9a7060;
-      text-align: left;
-      padding: 0.6rem 1rem;
-      font-weight: normal;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      font-size: 0.72rem;
-    }
-    .tracker-table td {
-      padding: 0.65rem 1rem;
-      border-top: 1px solid #f5d5c0;
-      vertical-align: middle;
-    }
-    .tracker-table tr:hover td { background: #fff3eb; }
-    .excuse-preview { color: #1a1614; max-width: 300px; }
-    .excuse-preview-short { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .target-name {
-      background: #fde8d8;
-      border-radius: 99px;
-      padding: 0.15rem 0.6rem;
-      font-size: 0.75rem;
-      color: #1a1614;
-      white-space: nowrap;
-    }
-    .count-pill {
-      background: #f4511e;
-      color: #1a1614;
-      border-radius: 99px;
-      padding: 0.15rem 0.6rem;
-      font-size: 0.75rem;
-      font-weight: bold;
-      white-space: nowrap;
-    }
-    .count-pill.hi { background: #e91e8c; color: #fffdf7; }
-    .tracker-footer {
-      padding: 0.6rem 1rem;
-      border-top: 1px solid #f5d5c0;
-      text-align: right;
-    }
-
-    .hint { font-size: 0.78rem; color: #9a8a84; font-style: italic; text-align: center; margin-top: 0.5rem; }
-
-    /* ── Emoji ── */
-    .emoji-burst { font-size: 3.2rem; margin-bottom: 0.6rem; display: block; }
-
-    /* ── Rank bar ── */
-    .rank-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      background: #fff3eb;
-      border: 1px solid #f0d5c8;
-      border-radius: 10px;
-      padding: 0.55rem 1rem;
-      max-width: 820px;
-      width: 100%;
-      flex-wrap: wrap;
-    }
-    .rank-icon { font-size: 1.4rem; flex-shrink: 0; }
-    .rank-info { flex: 1; min-width: 120px; }
-    .rank-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: #9a8a84; }
-    .rank-name { font-size: 0.95rem; font-weight: bold; color: #f4511e; }
-    .xp-row { display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 120px; }
-    .xp-label { font-size: 0.72rem; color: #9a8a84; white-space: nowrap; }
-    .xp-bar-bg { flex: 1; height: 6px; background: #f0d5c8; border-radius: 3px; overflow: hidden; }
-    .xp-bar { height: 100%; background: #f4511e; border-radius: 3px; transition: width 0.5s ease; }
-    .xp-val { font-size: 0.78rem; font-weight: bold; color: #f4511e; white-space: nowrap; }
-
-    /* ── Trust meter ── */
-    .trust-wrap {
-      width: 100%;
+    /* ── Time clock (left) ── */
+    .clock {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 0.3rem;
-      margin-top: 0.2rem;
+      gap: var(--sp-5);
+      padding: var(--sp-5);
+      background: var(--ink);
+      color: var(--on-ink);
     }
-    .trust-label-row {
+    .plate {
       display: flex;
       justify-content: space-between;
-      width: 100%;
-      max-width: 160px;
-      font-size: 0.68rem;
-      color: #9a8a84;
+      align-items: flex-start;
+      gap: var(--sp-4);
+      padding-bottom: var(--sp-4);
+      border-bottom: var(--rule-on-ink);
     }
-    .trust-val { font-weight: bold; color: #f4511e; }
-    .trust-bg {
-      width: 100%;
-      max-width: 160px;
-      height: 8px;
-      background: #f0d5c8;
-      border-radius: 4px;
+    .plate h1 { font-size: var(--t-xl); }
+    .plate h1 span { display: block; color: var(--on-ink-2); }
+    .now { text-align: right; font-size: var(--t-lg); line-height: 1.1; }
+    .now small { display: block; font-size: var(--t-xs); color: var(--on-ink-2); white-space: nowrap; }
+
+    .ping { display: grid; gap: var(--sp-3); }
+    .ping-head { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: center; }
+    .initials {
+      display: grid; place-items: center;
+      width: 40px; height: 40px;
+      border: 1px solid var(--on-ink);
+      font: 700 var(--t-sm)/1 var(--display);
+      font-stretch: condensed;
+      letter-spacing: 0.06em;
+    }
+    .ping-who strong { display: block; font-size: var(--t-md); font-weight: 600; }
+    .ping-who span { display: block; font-size: var(--t-xs); color: var(--on-ink-2); }
+    .ping-time { font-size: var(--t-xs); color: var(--on-ink-2); align-self: start; }
+    .ping-text {
+      font-size: var(--t-lg);
+      line-height: 1.4;
+      padding-left: var(--sp-3);
+      border-left: 1px solid var(--on-ink-2);
+      text-wrap: pretty;
+    }
+    .ping-text.swap { animation: slip var(--slide); }
+
+    .managers { border: 0; margin: 0; display: block; }
+    .managers legend { float: left; width: 100%; padding: 0; }
+    .managers .tags { clear: both; }
+    .managers legend, .lever-label {
+      font: 700 var(--t-xs)/1 var(--display);
+      font-stretch: condensed;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-ink-2);
+      margin-bottom: var(--sp-2);
+    }
+    .tags { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+    .personality-btn {
+      position: relative;
+      text-align: left;
+      padding: var(--sp-3) var(--sp-2) var(--sp-2);
+      min-height: 64px;
+      background: transparent;
+      border: var(--rule-on-ink);
+      color: var(--on-ink);
+      transition: background var(--press), border-color var(--press);
+    }
+    .personality-btn::before {
+      content: "";
+      position: absolute; top: 5px; left: 50%;
+      width: 14px; height: 3px; margin-left: -7px;
+      background: currentColor; opacity: 0.45;
+    }
+    .personality-btn strong { display: block; font-size: var(--t-sm); font-weight: 600; line-height: 1.2; }
+    .personality-btn span { display: block; font-size: var(--t-xs); color: var(--on-ink-2); line-height: 1.3; margin-top: 2px; }
+    .personality-btn:hover { border-color: var(--on-ink-2); }
+    .personality-btn.active { background: var(--violet); border-color: var(--violet); }
+    .personality-btn.active span { color: var(--on-ink); }
+
+    .controls { margin-top: auto; display: grid; gap: var(--sp-4); padding-top: var(--sp-4); border-top: var(--rule-on-ink); }
+    .lever-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .lever-read { font-size: var(--t-2xl); line-height: 0.9; }
+    .lever-read small { font: 700 var(--t-sm)/1 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.06em; color: var(--on-ink-2); margin-left: var(--sp-2); }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 40px;
+      background:
+        repeating-linear-gradient(90deg, var(--on-ink-2) 0 1px, transparent 1px calc((100% - 1px) / 9)) 0 70% / 100% 10px no-repeat,
+        linear-gradient(var(--on-ink-2), var(--on-ink-2)) 0 50% / 100% 2px no-repeat;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 36px;
+      background: var(--stock);
+      border: 2px solid var(--ink);
+      box-shadow: 0 0 0 1px var(--on-ink), 0 4px 8px rgba(0, 0, 0, 0.35);
+      border-radius: var(--radius);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px; height: 34px;
+      background: var(--stock);
+      border: 2px solid var(--ink);
+      box-shadow: 0 0 0 1px var(--on-ink), 0 4px 8px rgba(0, 0, 0, 0.35);
+      border-radius: var(--radius);
+    }
+    input[type="range"]::-moz-range-track { background: transparent; }
+    .zones { display: grid; grid-template-columns: 3fr 4fr 3fr; gap: 6px; }
+    .zones span {
+      padding-top: var(--sp-1);
+      border-top: 2px solid var(--on-ink-2);
+      font-size: var(--t-xs);
+      color: var(--on-ink-2);
+      line-height: 1.25;
+      transition: color var(--press), border-color var(--press);
+    }
+    .zones span.on { color: var(--on-ink); border-color: var(--on-ink); }
+
+    .roll {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: var(--sp-4);
+      padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3);
+      background: var(--violet);
+      border: 0;
+      color: var(--on-ink);
+      text-align: left;
+      box-shadow: 0 6px 0 #3A1C75, 0 14px 24px -8px rgba(0, 0, 0, 0.5);
+      transition: transform var(--press), box-shadow var(--press);
+    }
+    .roll:active:not(:disabled), .roll.rolling { transform: translateY(4px); box-shadow: 0 2px 0 #3A1C75, 0 6px 12px -6px rgba(0, 0, 0, 0.5); }
+    .roll:disabled { opacity: 1; }
+    .die { width: 56px; height: 56px; background: var(--stock); display: block; }
+    .die circle { fill: var(--ink); }
+    .roll.rolling .die { animation: tumble 360ms steps(4) 1; }
+    .roll strong { display: block; font: 700 var(--t-xl)/1 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.03em; }
+    .roll span { display: block; font-size: var(--t-xs); margin-top: var(--sp-1); color: #D9CCF5; }
+
+    /* ── Card (right) ── */
+    .card-wrap { padding: var(--sp-6) clamp(var(--sp-4), 4vw, var(--sp-7)) var(--sp-7); min-width: 0; }
+    .card-col { max-width: 760px; margin: 0 auto; }
+    .tabs { display: flex; gap: 2px; padding-left: calc(var(--hole) * 3); }
+    .tab {
+      padding: var(--sp-2) var(--sp-4) var(--sp-2);
+      background: var(--band);
+      border: var(--rule);
+      border-bottom: 0;
+      font: 700 var(--t-sm)/1.2 var(--display);
+      font-stretch: condensed;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-2);
+      position: relative;
+      top: 1px;
+    }
+    .tab .mono { font-size: var(--t-xs); margin-left: var(--sp-1); letter-spacing: 0; }
+    .tab[aria-selected="true"] { background: var(--stock); color: var(--ink); z-index: 1; padding-top: var(--sp-3); }
+    .tab:hover:not([aria-selected="true"]) { color: var(--ink); }
+
+    .card {
+      position: relative;
+      background: var(--stock);
+      border: var(--rule);
+      padding: var(--sp-5) var(--sp-5) var(--sp-6) calc(var(--hole) * 3 + var(--sp-4));
+      box-shadow: 0 22px 40px -24px rgba(22, 32, 46, 0.55);
+    }
+    .card::before {
+      content: "";
+      position: absolute; top: var(--sp-4); bottom: var(--sp-4); left: var(--hole);
+      width: var(--hole);
+      background: radial-gradient(circle at 50% 50%, var(--desk) 0 4px, transparent 4.5px) 0 0 / var(--hole) 28px repeat-y;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: var(--sp-2) var(--sp-5);
+      padding-bottom: var(--sp-3);
+      border-bottom: 2px solid var(--ink);
+    }
+    .card-head h2 { font-size: var(--t-xl); }
+    .card-head p { font-size: var(--t-xs); color: var(--ink-2); }
+    .card-fields {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: var(--rule);
+    }
+    .field { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-right: var(--rule-soft); min-width: 0; }
+    .field + .field { padding-left: var(--sp-3); }
+    .field:last-child { border-right: 0; }
+    .field dt, .label {
+      font: 700 var(--t-xs)/1.2 var(--display);
+      font-stretch: condensed;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-2);
+    }
+    .field dd { font-family: var(--mono); font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .panel[hidden] { display: none; }
+    .panel { animation: slip var(--slide); }
+
+    .storage-warning {
+      margin-top: var(--sp-4);
+      padding: var(--sp-3);
+      border: 1px dashed var(--violet);
+      color: var(--violet);
+      font-size: var(--t-sm);
+    }
+
+    /* Today: printed reason slip */
+    .slip { position: relative; padding: var(--sp-5) 0 var(--sp-4); border-bottom: var(--rule); min-height: 220px; }
+    .slip-meta { display: flex; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-3); }
+    .slip-meta .mono { font-size: var(--t-xs); color: var(--ink-2); }
+    .reason {
+      font-size: var(--t-xl);
+      line-height: 1.4;
+      font-weight: 500;
+      max-width: 34ch;
+      text-wrap: pretty;
+      padding-right: 120px;
+    }
+    .reason.blank { color: var(--ink-2); font-weight: 400; }
+    .reason.blank::after {
+      content: ""; display: block; margin-top: var(--sp-5);
+      height: 66px;
+      background: repeating-linear-gradient(transparent 0 32px, rgba(22,32,46,0.28) 32px 33px);
+    }
+    .reason.printed { animation: print 300ms steps(6) 1; }
+    .stamp {
+      position: absolute; top: calc(var(--sp-6) + 2.5rem); right: 0;
+      padding: 6px 10px 5px;
+      border: 3px double var(--violet);
+      color: var(--violet);
+      font: 800 var(--t-lg)/1 var(--display);
+      font-stretch: condensed;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      transform: rotate(-7deg);
+      mix-blend-mode: multiply;
+      max-width: 130px;
+      text-align: center;
+    }
+    .stamp[hidden] { display: none; }
+    .stamp.pressed { animation: thud var(--press) 1; }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-top: var(--sp-5); }
+    .form-btn {
+      display: inline-flex; align-items: center; gap: var(--sp-2);
+      min-height: 44px;
+      padding: 0 var(--sp-4);
+      border: var(--rule);
+      background: transparent;
+      font: 700 var(--t-sm)/1 var(--display);
+      font-stretch: condensed;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      transition: background var(--press), color var(--press);
+    }
+    .form-btn:hover:not(:disabled) { background: var(--band); }
+    .form-btn.primary { background: var(--ink); color: var(--on-ink); }
+    .form-btn.primary:hover:not(:disabled) { background: var(--ink-2); }
+    .form-btn:disabled { opacity: 0.4; }
+    .form-btn.copied { background: var(--violet); border-color: var(--violet); color: var(--on-ink); }
+    .form-btn .mono { font-size: var(--t-xs); letter-spacing: 0; font-weight: 400; }
+    .log-toast { font-family: var(--mono); font-size: var(--t-xs); color: var(--violet); min-height: 1.2em; flex-basis: 100%; }
+
+    .remarks { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1) var(--sp-4); padding: var(--sp-4) 0; border-bottom: var(--rule); }
+    .remarks .label { grid-column: 1 / -1; }
+    .speech { font-size: var(--t-lg); line-height: 1.4; color: var(--violet); text-wrap: pretty; }
+    .speech.idle { color: var(--ink-2); }
+    .speech.swap { animation: slip var(--slide); }
+    .mood { align-self: end; text-align: right; font-size: var(--t-xs); color: var(--ink-2); }
+    .mood strong { display: block; font: 700 var(--t-md)/1.1 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); }
+
+    .scales { display: grid; grid-template-columns: 1fr 1.3fr; gap: var(--sp-5); padding-top: var(--sp-4); }
+    .scale-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+    .scale-head .mono { font-size: var(--t-lg); font-weight: 600; }
+    .meter {
+      position: relative; height: 18px;
+      border: var(--rule);
+      background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(22,32,46,0.25) calc(10% - 1px) 10%);
       overflow: hidden;
     }
-    .trust-fill {
-      height: 100%;
-      border-radius: 4px;
-      transition: width 0.6s ease, background 0.6s ease;
+    .meter-fill {
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(-45deg, var(--ink) 0 3px, transparent 3px 6px);
+      transform-origin: left;
+      transition: transform 320ms steps(8);
     }
+    .meter-fill.low { background: var(--violet); }
+    .scale-note { font-size: var(--t-xs); color: var(--ink-2); margin-top: var(--sp-2); }
+    .recover { margin-top: var(--sp-3); }
+    .recover[hidden] { display: none; }
 
-    /* ── Achievement toast ── */
-    .ach-toast {
-      position: fixed;
-      bottom: 2rem;
-      right: 2rem;
-      background: #1a1614;
-      color: #fffdf7;
-      border-radius: 12px;
-      padding: 0.8rem 1.2rem;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      font-size: 0.85rem;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: opacity 0.3s, transform 0.3s;
+    .ladder { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); border: var(--rule); }
+    .ladder li {
+      padding: var(--sp-2) var(--sp-1) var(--sp-2) var(--sp-2);
+      border-right: var(--rule-soft);
+      font-size: var(--t-xs); line-height: 1.2; color: var(--ink-2);
+      min-height: 58px;
+    }
+    .ladder li:last-child { border-right: 0; }
+    .ladder li b { display: block; font-family: var(--mono); font-weight: 400; margin-bottom: 2px; }
+    .ladder li.done { background: var(--band); color: var(--ink); }
+    .ladder li.current { background: var(--ink); color: var(--on-ink); }
+    .rank-now { font: 700 var(--t-lg)/1.1 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.03em; }
+    .xp-track { height: 4px; background: rgba(22,32,46,0.15); margin-top: var(--sp-2); overflow: hidden; }
+    .xp-bar { height: 100%; width: 100%; background: var(--ink); transform-origin: left; transition: transform 320ms steps(8); }
+
+    .relieved {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
       pointer-events: none;
-      z-index: 999;
-      max-width: 280px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
     }
-    .ach-toast.show { opacity: 1; transform: translateY(0); }
-    .ach-toast-icon { font-size: 1.8rem; flex-shrink: 0; }
-    .ach-toast-title { font-weight: bold; font-size: 0.82rem; color: #f4511e; margin-bottom: 0.1rem; }
-    .ach-toast-desc { font-size: 0.75rem; color: #ccc; }
+    .relieved[hidden] { display: none; }
+    .relieved span {
+      padding: 10px 22px 8px;
+      border: 5px double var(--violet);
+      color: var(--violet);
+      font: 800 var(--t-3xl)/1 var(--display);
+      font-stretch: condensed;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transform: rotate(-11deg);
+      background: rgba(228, 235, 225, 0.72);
+      mix-blend-mode: multiply;
+      animation: thud var(--press) 1;
+    }
 
-    /* ── Fired state ── */
-    .fired-btn {
-      background: #e91e8c;
-      color: #fff;
-      border: none;
-      padding: 0.4rem 1rem;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      cursor: pointer;
-      margin-top: 0.4rem;
-      font-weight: bold;
+    /* Register: greenbar muster ledger */
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-2); padding: var(--sp-5) 0 var(--sp-3); }
+    .panel-head h3 { font-size: var(--t-xl); }
+    .panel-head p { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); }
+    .empty { padding: var(--sp-6) 0; color: var(--ink-2); max-width: 46ch; }
+    .empty strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: var(--sp-1); }
+    .ledger { width: 100%; border-collapse: collapse; border-top: 2px solid var(--ink); border-bottom: var(--rule); font-size: var(--t-sm); }
+    .ledger th {
+      text-align: left; padding: var(--sp-2);
+      font: 700 var(--t-xs)/1.2 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2);
+      border-bottom: var(--rule);
     }
-    .fired-btn:hover { background: #c01070; }
+    .ledger td { padding: var(--sp-3) var(--sp-2); vertical-align: top; }
+    .ledger tbody tr:nth-child(odd) { background: var(--band); }
+    .ledger .no { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; }
+    .ledger .why { line-height: 1.45; }
+    .ledger .why small { display: block; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); margin-top: 2px; }
+    .holes { display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+    .holes i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); display: inline-block; }
+    .holes .mono { font-size: var(--t-xs); margin-left: 2px; }
+    .verdict { display: flex; gap: var(--sp-1); }
+    .outcome-pick {
+      min-height: 32px; padding: 0 var(--sp-2);
+      border: 1px solid var(--ink-2);
+      background: transparent; color: var(--ink-2);
+      font: 700 var(--t-xs)/1 var(--display); font-stretch: condensed; letter-spacing: 0.08em; text-transform: uppercase;
+      transition: background var(--press), color var(--press), transform var(--press);
+    }
+    .outcome-pick:hover { color: var(--ink); border-color: var(--ink); }
+    .outcome-pick.won { background: var(--violet); border-color: var(--violet); color: var(--on-ink); transform: rotate(-3deg); }
+    .outcome-pick.lost { background: var(--ink); border-color: var(--ink); color: var(--on-ink); transform: rotate(2deg); text-decoration: line-through; }
+    .x-btn { width: 32px; height: 32px; border: 0; background: transparent; color: var(--ink-2); font-size: var(--t-lg); line-height: 1; }
+    .x-btn:hover { color: var(--ink); background: rgba(22,32,46,0.08); }
+    .ledger-foot { display: flex; justify-content: flex-end; padding-top: var(--sp-4); }
+
+    /* Service record: appraisal stamps */
+    .stamps { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-4); }
+    .stamps li { padding: var(--sp-4); border: 1px dashed var(--ink-2); color: var(--ink-2); font-size: var(--t-sm); line-height: 1.4; }
+    .stamps li b { display: block; font: 700 var(--t-md)/1.1 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: var(--sp-1); }
+    .stamps li .mono { display: block; font-size: var(--t-xs); margin-bottom: var(--sp-2); }
+    .stamps li.unlocked { border: 3px double var(--violet); color: var(--violet); transform: rotate(-1.5deg); }
+    .stamps li.unlocked:nth-child(even) { transform: rotate(1.2deg); }
+
+    /* Achievement stamp */
+    .ach-toast {
+      position: fixed; right: var(--sp-5); bottom: var(--sp-5); z-index: 20;
+      max-width: 300px;
+      padding: var(--sp-4);
+      background: var(--stock);
+      border: 3px double var(--violet);
+      color: var(--violet);
+      box-shadow: 0 16px 30px -14px rgba(22,32,46,0.6);
+      transform: rotate(-3deg);
+      visibility: hidden; opacity: 0;
+    }
+    .ach-toast.show { visibility: visible; opacity: 1; animation: thud var(--press) 1; }
+    .ach-toast .mono { font-size: var(--t-xs); }
+    .ach-toast strong { display: block; font: 800 var(--t-lg)/1.1 var(--display); font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.04em; margin: 2px 0; }
+    .ach-toast p { font-size: var(--t-sm); color: var(--ink); }
+
+    @keyframes tumble { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+    @keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+    @keyframes thud { from { transform: scale(1.35) rotate(-7deg); opacity: 0; } to { opacity: 1; } }
+    @keyframes slip { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* ── Tablet ── */
+    @media (max-width: 1080px) {
+      .desk { grid-template-columns: 330px minmax(0, 1fr); }
+      .clock { padding: var(--sp-4); gap: var(--sp-4); }
+      .scales { grid-template-columns: 1fr; }
+      .card-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field:nth-child(2) { border-right: 0; }
+      .field:nth-child(3) { padding-left: 0; }
+      .field:nth-child(n+3) { border-top: var(--rule-soft); }
+    }
+
+    /* ── Phone: clock splits into a header and a bottom dock ── */
+    @media (max-width: 760px) {
+      .desk { display: flex; flex-direction: column; }
+      .clock { display: contents; }
+      .plate, .ping, .managers { background: var(--ink); color: var(--on-ink); padding: 0 var(--sp-4); }
+      .plate { order: 1; padding-top: var(--sp-4); border-bottom: 0; padding-bottom: var(--sp-3); }
+      .ping { order: 2; padding-bottom: var(--sp-3); }
+      .managers { order: 3; padding-bottom: var(--sp-4); }
+      .card-wrap { order: 4; padding: var(--sp-4) var(--sp-2) var(--sp-5); }
+      .controls {
+        order: 5;
+        position: sticky; bottom: 0; z-index: 10;
+        margin: 0; padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+        background: var(--ink); color: var(--on-ink);
+        border-top: 0;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: var(--sp-2) var(--sp-4);
+        box-shadow: 0 -10px 24px -12px rgba(22,32,46,0.6);
+      }
+      .lever { min-width: 0; }
+      .lever-read { font-size: var(--t-xl); }
+      .lever-label { margin-bottom: 0; }
+      .zones span { font-size: 0.6875rem; }
+      .roll { grid-template-columns: auto; padding: var(--sp-2); gap: var(--sp-1); justify-items: center; text-align: center; }
+      .roll .die { width: 46px; height: 46px; }
+      .roll strong { font-size: var(--t-md); }
+      .roll span { display: none; }
+      .ping-text { font-size: var(--t-md); }
+      .personality-btn { min-height: 56px; padding: var(--sp-3) var(--sp-2) var(--sp-2); }
+      .tabs { padding-left: 0; overflow-x: auto; }
+      .tab { padding: var(--sp-2) var(--sp-3); flex: 1 0 auto; }
+      .tab[aria-selected="true"] { padding-top: var(--sp-2); }
+      .card { padding: var(--sp-4) var(--sp-3) var(--sp-5) calc(var(--hole) * 2 + var(--sp-3)); }
+      .card::before { left: calc(var(--hole) / 2); }
+      .reason { padding-right: 0; font-size: var(--t-lg); }
+      .stamp { position: static; display: inline-block; margin-bottom: var(--sp-3); font-size: var(--t-md); max-width: none; }
+      .slip { min-height: 0; }
+      .slip-meta { flex-wrap: wrap; }
+      .ledger thead { display: none; }
+      .ledger, .ledger tbody, .ledger tr, .ledger td { display: block; }
+      .ledger tr { display: grid; grid-template-columns: 1fr auto; padding: var(--sp-2) 0; }
+      .ledger td { padding: var(--sp-1) var(--sp-2); }
+      .ledger .no { grid-column: 1; }
+      .ledger .why { grid-column: 1 / -1; grid-row: 2; }
+      .ledger .used { grid-row: 3; }
+      .ledger .verdict-cell { grid-row: 3; grid-column: 2; }
+      .ledger .del { grid-row: 1; grid-column: 2; padding-top: 0; }
+      .ach-toast { left: var(--sp-4); right: var(--sp-4); bottom: 120px; max-width: none; }
+    }
+    @media (max-width: 360px) {
+      .tags { grid-template-columns: 1fr 1fr 1fr; gap: var(--sp-1); }
+      .personality-btn strong { font-size: var(--t-xs); }
+      .card-fields { grid-template-columns: 1fr 1fr; }
+      .ladder { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .ladder li { padding: var(--sp-1); font-size: 0.6875rem; }
+      .tab { flex: 1 1 auto; padding-inline: var(--sp-2); letter-spacing: 0.02em; }
+    }
   </style>
 </head>
 <body>
+  <div class="desk">
+    <aside class="clock" aria-label="Time clock">
+      <header class="plate">
+        <h1 class="display">Late Again? <span>Blame the Universe.</span></h1>
+        <p class="now mono"><span id="clock-now">--:--</span><small id="clock-date">&nbsp;</small></p>
+      </header>
 
-  <h1>Late Again?<br>Blame the Universe.</h1>
-  <p class="subtitle">A generator of increasingly unhinged excuses — with your boss's live reaction</p>
-
-  <!-- Rank bar -->
-  <div class="rank-bar" id="rank-bar">
-    <span class="rank-icon" id="rank-icon">🎓</span>
-    <div class="rank-info">
-      <div class="rank-title">Your Rank</div>
-      <div class="rank-name" id="rank-name">Intern</div>
-    </div>
-    <div class="xp-row">
-      <span class="xp-label">XP</span>
-      <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar" style="width:0%"></div></div>
-      <span class="xp-val" id="xp-val">0</span>
-    </div>
-  </div>
-
-  <div class="main" style="margin-top:1.2rem">
-
-    <!-- Boss panel -->
-    <div class="boss-panel">
-      <span class="boss-label">Your Boss</span>
-      <div class="personality-picker">
-        <button class="personality-btn active" id="pers-micromanager" onclick="setPersonality('micromanager')" title="Micromanager">🧐</button>
-        <button class="personality-btn" id="pers-chill" onclick="setPersonality('chill')" title="Chill">😎</button>
-        <button class="personality-btn" id="pers-passive" onclick="setPersonality('passive')" title="Passive-Aggressive">🤐</button>
-      </div>
-      <div class="boss-svg-wrap" id="boss-wrap">
-        <svg id="boss-svg" viewBox="0 0 130 150" xmlns="http://www.w3.org/2000/svg">
-          <!-- Suit body -->
-          <rect x="20" y="118" width="90" height="32" rx="8" fill="#1e2a3a"/>
-          <!-- Tie -->
-          <polygon points="65,115 60,125 65,145 70,125" fill="#c0392b"/>
-          <!-- Shirt collar -->
-          <polygon points="52,115 65,122 65,115" fill="#fffffe"/>
-          <polygon points="78,115 65,122 65,115" fill="#f0f0f0"/>
-          <!-- Head -->
-          <ellipse id="head" cx="65" cy="72" rx="38" ry="42" fill="#f4c892"/>
-          <!-- Hair -->
-          <path d="M27,65 Q28,28 65,26 Q102,28 103,65 Q95,40 65,38 Q35,40 27,65Z" fill="#3d2b1f"/>
-          <!-- Ears -->
-          <ellipse cx="27" cy="72" rx="7" ry="9" fill="#e8b07a"/>
-          <ellipse cx="103" cy="72" rx="7" ry="9" fill="#e8b07a"/>
-          <!-- Glasses frame -->
-          <rect id="glass-l" x="32" y="65" width="24" height="16" rx="5" fill="none" stroke="#3d2b1f" stroke-width="2"/>
-          <rect id="glass-r" x="74" y="65" width="24" height="16" rx="5" fill="none" stroke="#3d2b1f" stroke-width="2"/>
-          <line x1="56" y1="73" x2="74" y2="73" stroke="#3d2b1f" stroke-width="1.5"/>
-          <line x1="32" y1="73" x2="26" y2="71" stroke="#3d2b1f" stroke-width="1.5"/>
-          <line x1="98" y1="73" x2="104" y2="71" stroke="#3d2b1f" stroke-width="1.5"/>
-          <!-- Eyes (pupils inside glasses) -->
-          <circle id="eye-l" cx="44" cy="73" r="5" fill="#fffffe"/>
-          <circle id="pupil-l" cx="44" cy="73" r="2.5" fill="#2c2c2c"/>
-          <circle id="eye-r" cx="86" cy="73" r="5" fill="#fffffe"/>
-          <circle id="pupil-r" cx="86" cy="73" r="2.5" fill="#2c2c2c"/>
-          <!-- Eyebrows -->
-          <path id="brow-l" d="M34,63 Q44,59 54,62" stroke="#3d2b1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <path id="brow-r" d="M76,62 Q86,59 96,63" stroke="#3d2b1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <!-- Mouth -->
-          <path id="mouth" d="M52,98 Q65,104 78,98" stroke="#b5651d" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <!-- Sweat drops (hidden by default) -->
-          <ellipse id="sweat1" cx="108" cy="58" rx="4" ry="6" fill="#3da9fc" opacity="0"/>
-          <ellipse id="sweat2" cx="114" cy="70" rx="3" ry="5" fill="#3da9fc" opacity="0"/>
-          <!-- Vein pop (hidden by default) -->
-          <path id="vein" d="M98,52 Q103,48 108,52 Q106,56 101,55Z" fill="#e53170" opacity="0"/>
-        </svg>
-      </div>
-      <div class="speech-bubble" id="speech">
-        Generate an excuse to see my reaction...
-      </div>
-      <div class="trust-wrap">
-        <div class="trust-label-row">
-          <span>Boss Trust</span>
-          <span class="trust-val" id="trust-val">100%</span>
+      <section class="ping" aria-labelledby="mgr-name" aria-live="polite">
+        <div class="ping-head">
+          <span class="initials" id="mgr-initials" aria-hidden="true">RI</span>
+          <p class="ping-who"><strong id="mgr-name">Rajesh Iyer</strong><span id="mgr-role">Delivery Manager · Teams</span></p>
+          <span class="ping-time mono" id="ping-time">--:--</span>
         </div>
-        <div class="trust-bg">
-          <div class="trust-fill" id="trust-fill" style="width:100%;background:#22c55e"></div>
-        </div>
-        <button class="fired-btn" id="recover-btn" onclick="recover()" style="display:none">😅 Grovel & Recover</button>
-      </div>
-    </div>
+        <p class="ping-text" id="ping-text">Before you log off, can you update the tracker, send the EOD status and join the 9 PM call with the UK team? Just 10 mins.</p>
+      </section>
 
-    <!-- Right panel -->
-    <div class="right-panel">
+      <fieldset class="managers">
+        <legend>Who's asking?</legend>
+        <div class="tags">
+          <button type="button" class="personality-btn active" id="pers-micromanager" aria-pressed="true" onclick="setPersonality('micromanager')"><strong>Rajesh</strong><span>Micromanager</span></button>
+          <button type="button" class="personality-btn" id="pers-chill" aria-pressed="false" onclick="setPersonality('chill')"><strong>Vikram</strong><span>Chill</span></button>
+          <button type="button" class="personality-btn" id="pers-passive" aria-pressed="false" onclick="setPersonality('passive')"><strong>Meenakshi</strong><span>Passive-aggressive</span></button>
+        </div>
+      </fieldset>
+
       <div class="controls">
-        <div class="slider-group">
-          <span class="slider-label">Desperation Level — <span class="slider-value" id="level-display">3</span></span>
-          <div class="slider-row">
-            <span class="slider-end">
-              <span class="slider-emoji">😶</span>
-              <span class="slider-label-text">Calm</span>
-            </span>
-            <input type="range" id="level" min="1" max="10" value="3">
-            <span class="slider-end">
-              <span class="slider-emoji">🤯</span>
-              <span class="slider-label-text">Unhinged</span>
-            </span>
+        <div class="lever">
+          <div class="lever-top">
+            <label class="lever-label" for="level">Desperation</label>
+            <p class="lever-read mono" aria-hidden="true"><span id="level-display">3</span><small id="level-word">Genuine</small></p>
+          </div>
+          <input type="range" id="level" min="1" max="10" value="3" aria-valuetext="3 of 10: Genuine">
+          <div class="zones" aria-hidden="true">
+            <span id="zone-low" class="on">Genuine</span>
+            <span id="zone-mid">Needs selling</span>
+            <span id="zone-high">Full drama</span>
           </div>
         </div>
-        <button class="dice-btn" id="dice-btn" onclick="rollDice()" title="Roll for an excuse">
-          <svg class="dice-face" id="dice-face" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
-            <rect width="50" height="50" rx="10" fill="none"/>
-          </svg>
+        <button type="button" class="roll" id="dice-btn" onclick="rollDice()">
+          <svg class="die" id="dice-face" viewBox="0 0 50 50" aria-hidden="true"></svg>
+          <span class="roll-text"><strong>Punch</strong><span>Roll an excuse onto today's card</span></span>
         </button>
       </div>
+    </aside>
 
-      <div class="card" id="card">
-        <span class="level-badge" id="badge">Ready</span>
-        <p class="excuse-text" id="excuse">Hit the button and let the universe explain itself.</p>
+    <main class="card-wrap">
+      <div class="card-col">
+        <div class="tabs" role="tablist" id="tabs" aria-label="Card sides">
+          <button type="button" role="tab" class="tab" id="tab-today" aria-selected="true" aria-controls="panel-today" onclick="showTab('today')">Today</button>
+          <button type="button" role="tab" class="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" tabindex="-1" onclick="showTab('register')">Register<span class="mono" id="register-count"></span></button>
+          <button type="button" role="tab" class="tab" id="tab-record" aria-selected="false" aria-controls="panel-record" tabindex="-1" onclick="showTab('record')">Service record</button>
+        </div>
+
+        <article class="card" id="card">
+          <header class="card-head">
+            <h2 class="display">Attendance &amp; Overtime Card</h2>
+            <p class="mono">Form HR-14 · Emp. 40217 · Delivery, Pune</p>
+          </header>
+          <dl class="card-fields">
+            <div class="field"><dt>Date</dt><dd id="card-date">—</dd></div>
+            <div class="field"><dt>Punched in</dt><dd>09:47</dd></div>
+            <div class="field"><dt>OT asked</dt><dd id="ot-asked">3 h 30 m</dd></div>
+            <div class="field"><dt>Punched out</dt><dd id="punched-out">—</dd></div>
+          </dl>
+          <p class="storage-warning" id="storage-warning" role="alert" hidden></p>
+
+          <section class="panel" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
+            <div class="slip">
+              <div class="slip-meta">
+                <span class="label">Reason for not staying back</span>
+                <span class="mono" id="excuse-no">No. —</span>
+              </div>
+              <p class="reason blank" id="excuse" aria-live="polite">Blank for now. Set how desperate you are, then punch the clock.</p>
+              <span class="stamp" id="badge" hidden></span>
+              <div class="actions" id="card-actions">
+                <button type="button" class="form-btn primary" id="copy-btn" onclick="copyExcuse()" disabled>Copy reply</button>
+                <button type="button" class="form-btn" id="log-row" onclick="logExcuse()" disabled>File in register <span class="mono" id="log-points"></span></button>
+                <output class="log-toast" id="log-toast" aria-live="polite"></output>
+              </div>
+              <div class="relieved" id="relieved" hidden><span>Relieved</span></div>
+            </div>
+
+            <div class="remarks">
+              <span class="label" id="remarks-label">Remarks · Rajesh Iyer</span>
+              <p class="speech idle" id="speech">Waiting for your reply. Seen at 19:42.</p>
+              <p class="mood" id="mood-wrap">Mood<strong id="mood">Expectant</strong></p>
+            </div>
+
+            <div class="scales">
+              <div>
+                <div class="scale-head"><span class="label">Manager's trust in you</span><span class="mono" id="trust-val">100%</span></div>
+                <div class="meter" role="img" id="trust-meter" aria-label="Trust 100%"><div class="meter-fill" id="trust-fill"></div></div>
+                <p class="scale-note" id="trust-note">Every filed excuse costs trust. Genuine ones cost less.</p>
+                <button type="button" class="form-btn primary recover" id="recover-btn" onclick="recover()" hidden>Request rejoining</button>
+              </div>
+              <div>
+                <div class="scale-head"><span class="label">Designation</span><span class="mono" id="xp-val">0 / 50</span></div>
+                <p class="rank-now"><span class="sr-only">Current grade </span><span id="rank-icon" class="mono"></span> <span id="rank-name">Fresher</span></p>
+                <ol class="ladder" id="ladder" aria-label="Designation ladder"></ol>
+                <div class="xp-track" id="xp-track" role="img" aria-label="50 points to Associate"><div class="xp-bar" id="xp-bar"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden>
+            <div class="panel-head">
+              <h3 class="display">Muster register</h3>
+              <p id="tracker-meta">No entries yet</p>
+            </div>
+            <div class="empty" id="tracker-empty"><strong>Nothing filed yet.</strong>Punch an excuse, send it, then file it here. Come back later to stamp whether it worked.</div>
+            <table class="ledger" id="tracker-table" style="display:none">
+              <thead><tr><th scope="col">No.</th><th scope="col">Reason given</th><th scope="col">Used</th><th scope="col">Verdict</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+              <tbody id="tracker-tbody"></tbody>
+            </table>
+            <div class="ledger-foot" id="tracker-footer" style="display:none">
+              <button type="button" class="form-btn" onclick="clearTracker()">Clear register</button>
+            </div>
+          </section>
+
+          <section class="panel" id="panel-record" role="tabpanel" aria-labelledby="tab-record" hidden>
+            <div class="panel-head">
+              <h3 class="display">Appraisal stamps</h3>
+              <p id="achievement-summary">0 / 7 stamped</p>
+            </div>
+            <ol class="stamps" id="achievement-list"></ol>
+          </section>
+        </article>
       </div>
-      <div class="card-actions" id="card-actions" style="display:none">
-        <button class="action-btn copy-action-btn" id="copy-btn" onclick="copyExcuse()">📄 Copy</button>
-        <button class="action-btn log-action-btn" id="log-row" onclick="logExcuse()">📋 Log it</button>
-      </div>
-      <div class="log-toast" id="log-toast"></div>
-    </div>
+    </main>
   </div>
 
-  <!-- Tracker -->
-  <div class="tracker-section">
-    <div class="tracker-toggle" onclick="toggleTracker()">
-      <span class="tracker-toggle-title">📋 Excuse Tracker</span>
-      <span>
-        <span class="tracker-toggle-meta" id="tracker-meta">No entries yet</span>
-        &nbsp;<span class="chevron" id="chevron">▼</span>
-      </span>
-    </div>
-    <div class="tracker-body" id="tracker-body">
-      <div class="tracker-empty" id="tracker-empty">
-        Log an excuse after generating one — it'll show up here.
-      </div>
-      <table class="tracker-table" id="tracker-table" style="display:none">
-        <thead>
-          <tr>
-            <th>Excuse</th>
-            <th>Times used</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="tracker-tbody"></tbody>
-      </table>
-      <div class="tracker-footer" id="tracker-footer" style="display:none">
-        <button class="btn-sm" onclick="clearTracker()">Clear all</button>
-      </div>
-    </div>
-  </div>
-
-  <p class="hint" style="margin-top:1rem">Slide right for increasingly creative explanations.</p>
-
-  <!-- Achievement toast -->
-  <div class="ach-toast" id="ach-toast">
-    <span class="ach-toast-icon" id="ach-icon">🏆</span>
-    <div>
-      <div class="ach-toast-title" id="ach-title"></div>
-      <div class="ach-toast-desc" id="ach-desc"></div>
-    </div>
+  <div class="ach-toast" id="ach-toast" role="status" aria-live="polite">
+    <span class="mono" id="ach-icon"></span>
+    <strong id="ach-title"></strong>
+    <p id="ach-desc"></p>
   </div>
 
   <script>
-    /* ── Excuse data ── */
+    /* ── Excuses: sendable replies, Indian office context ── */
     const excuses = {
       low: [
-        // Actually usable — say with a straight face
-        { emoji: "🚗", text: "My car won't start. I've called roadside assistance and I'm waiting for them to get here." },
-        { emoji: "🤒", text: "I woke up with a high fever and body aches. I don't think I should come in — I don't want to pass it around." },
-        { emoji: "🏥", text: "I have a doctor's appointment that I completely forgot to flag on the calendar. It ran much longer than expected." },
-        { emoji: "🚌", text: "There's a signal failure on the metro line — service is suspended and there are no buses available on the alternate route either." },
-        { emoji: "👦", text: "My child's school just called — they're running a fever and I need to go pick them up right away." },
-        { emoji: "🪠", text: "A pipe burst in my apartment overnight. The plumber can't come until this morning and I need to be here when they arrive." },
-        { emoji: "🦷", text: "I've had severe tooth pain since last night and managed to get an emergency dentist slot this morning. I'll be in as soon as it's done." },
-        { emoji: "🛑", text: "There's been a major accident on the highway — traffic is completely blocked in both directions. I'm not moving at all." },
-        { emoji: "😷", text: "I tested positive this morning. I'll isolate and work remotely, but I can't come in." },
-        { emoji: "🧪", text: "I've had food poisoning since last night. I'll spare you the details, but I genuinely cannot make it in today." },
-        { emoji: "👨‍👩‍👧", text: "There's a family emergency I'm dealing with right now. I'll update you as soon as I have more clarity." },
-        { emoji: "🏛️", text: "I received a jury duty summons. I'm at the courthouse — it's mandatory and I couldn't defer it." },
-        { emoji: "🌐", text: "My internet is completely down and the technician can only come in the morning window. I'll dial in from my phone for the call." },
-        { emoji: "🤕", text: "I've had a bad headache since 3am and can barely look at a screen right now. I'll try to be online later if it eases up." },
-        { emoji: "💧", text: "My upstairs neighbor's bathroom flooded and it's coming through my ceiling. I'm waiting for the building manager." },
-        { emoji: "🚙", text: "I had a minor fender-bender on the way in. Everyone is fine, but I'm dealing with the paperwork and insurance right now." },
-        { emoji: "🔌", text: "The power went out overnight and didn't come back until late — my phone died, my alarm didn't go off. I'm on my way now." },
-        { emoji: "😰", text: "I'm not doing great mentally today. I'd like to take a personal day if that's okay — I'll make sure everything is covered." },
-        { emoji: "🤧", text: "I've come down with a bad cold — runny nose, sore throat, the works. I'd rather not breathe on anyone today." },
-        { emoji: "🏠", text: "My landlord scheduled a mandatory inspection this morning and I wasn't notified until last night. I have to be present." },
-        { emoji: "💉", text: "I have a blood test appointment first thing — my doctor said I have to fast beforehand so I can't push it." },
-        { emoji: "🎒", text: "My child's school has a holiday today that I only found out about last night. I have no childcare cover." },
-        { emoji: "🦺", text: "There's construction blocking the only road into my area. The diversion adds over an hour each way." },
-        { emoji: "😮‍💨", text: "I had an allergic reaction this morning — not severe, but I'm waiting for the antihistamines to kick in before I can drive." },
-        { emoji: "👴", text: "I need to help an elderly relative with a hospital appointment. They don't have anyone else and I can't leave them to manage alone." },
-        { emoji: "🪑", text: "My back went out this morning — I can barely stand up straight, let alone drive or sit at a desk for hours." },
-        { emoji: "👁️", text: "I've woken up with conjunctivitis. My eye is completely swollen shut — I need to get to a pharmacy before I can do anything." },
-        { emoji: "🛂", text: "I have a passport appointment this morning that I booked months ago. The next available slot is in six weeks — I can't reschedule." },
-        { emoji: "🕯️", text: "I've had a bereavement in the family. I'll need a few days — I'll send a proper note once things are a bit more settled." },
-        { emoji: "🚗", text: "I've got a flat tyre. I'm waiting by the side of the road for someone to come and help — I didn't realise until I was already out." },
-        { emoji: "💳", text: "I woke up to a fraud alert on my bank account. I've had to freeze my cards and I'm on hold with the bank right now." },
-        { emoji: "💊", text: "I have a prescription I need to collect before the pharmacy closes for the afternoon — my doctor called it in urgently last night." },
-        { emoji: "🔧", text: "I have a mandatory annual gas safety inspection this morning. The engineer's window is 8–12 and I have to be home for it." },
-        { emoji: "🏫", text: "I have a parent-teacher meeting this morning that I couldn't move — it was the only slot available and my child's teacher specifically requested it." },
-        { emoji: "✈️", text: "My flight back was delayed overnight. I only landed this morning and haven't slept — I'll be in once I've had a few hours." },
-        { emoji: "🏠", text: "The estate agent has viewings at my flat this morning and I need to be out of the way — I wasn't given much notice." },
-        { emoji: "📦", text: "My movers arrived three hours late and I can't leave the flat unattended. I'll head in as soon as they're done." },
-        { emoji: "🚰", text: "There's a water outage in my area — the council says it'll be restored by midday. I can't get ready without it." },
-        { emoji: "🚨", text: "There's been a gas leak in my building. We've been evacuated and we're waiting outside for the engineers to give the all-clear." },
-        { emoji: "🤢", text: "I have a stomach bug — it came on suddenly last night. I'll be resting and working from home if I'm able to." },
-        { emoji: "😖", text: "I'm dealing with severe period pain this morning. I've taken medication and I'm hoping to be online within a couple of hours." },
-        { emoji: "😵‍💫", text: "I've been having dizzy spells since I woke up — I don't think it's safe for me to drive or be on screen just yet." },
-        { emoji: "🤸", text: "I had a fall last night and my wrist is quite swollen. I'm at the walk-in clinic waiting to find out if it needs an X-ray." },
-        { emoji: "🎓", text: "My child has a school performance this morning that I committed to months ago. I'll be in right after — it ends at 10." },
-        { emoji: "🐾", text: "My cat stopped eating two days ago and I finally got an urgent vet slot this morning. I couldn't leave it any longer." },
-        { emoji: "📞", text: "The hospital called with my test results and asked me to come in for a follow-up this morning. I didn't want to wait." },
-        { emoji: "🔑", text: "My car key fob stopped working and the spare is at my parents'. I'm arranging to get it before I can drive anywhere." },
-        { emoji: "🛡️", text: "My home was broken into overnight. The police are here taking a report and I need to wait for a locksmith to secure the door." },
-        { emoji: "🌡️", text: "My child has a fever of 39°C and I can't send them to school. I haven't been able to arrange cover yet — working on it now." },
-        { emoji: "🩺", text: "I have a specialist appointment I waited three months for. I can't cancel — I'll be in right after." },
+        { tag: 'Family', text: "My mother has a follow-up at the clinic at 8 and there's no one else to take her. I'll be online early tomorrow to close the pending items." },
+        { tag: 'Water', text: "Our society has announced a water cut from 8 PM and the tanker comes only once. I have to be home to fill the tanks. I'll finish the rest first thing tomorrow." },
+        { tag: 'Landlord', text: "My landlord is coming tonight to renew the rent agreement and the notary is free only at 8:30. I can't move it." },
+        { tag: 'Health', text: "I've had a migraine since lunch and the screen is making it worse. I'll log off now and pick this up at 9 tomorrow." },
+        { tag: 'School', text: "My son's PTM is tomorrow at 8 AM and I still have to finish his school project with him tonight. Can we take this up in the morning?" },
+        { tag: 'Bank', text: "There's a KYC deadline on my bank account today and the branch closes its extended hours at 7:30. I have to go in person with the documents." },
+        { tag: 'Power', text: "There's a scheduled power cut in our area from 7 to 11 and my inverter battery is dead. I won't be able to join the call from home." },
+        { tag: 'Family', text: "It's my parents' 30th anniversary dinner tonight and the table is booked for 8. I committed to this weeks ago. I'll be reachable on WhatsApp." },
+        { tag: 'Commute', text: "My cab has been cancelled three times and the metro is packed. If I don't leave now, I'll reach home only after 11." },
+        { tag: 'Hospital', text: "My grandmother has been admitted for observation and I need to relieve my father at the hospital. I'll update you tomorrow." },
+        { tag: 'Health', text: "I've had a fever and body ache since the afternoon. I won't be useful on the 9 PM call. Can someone else take it today?" },
+        { tag: 'Passport', text: "My passport police verification is early tomorrow morning and I still need to get the documents attested tonight." },
+        { tag: 'Home', text: "Our maid didn't come today and both kids are home alone. I have to leave by 6:30." },
+        { tag: 'Internet', text: "My broadband has been down since morning and the technician can only come between 7 and 9 tonight. I need to be home for it." },
+        { tag: 'Delivery', text: "The gas cylinder delivery is coming tonight and they won't leave it with the watchman. I have to be there to receive it." },
       ],
       mid: [
-        // Plausible — needs a little selling
-        { emoji: "🔑", text: "I accidentally locked myself out. The locksmith is here now, but it took two hours to get someone to come." },
-        { emoji: "🐕", text: "My dog ate something he shouldn't have and I had to rush him to the vet. He's going to be fine, but it was a whole morning." },
-        { emoji: "📱", text: "My alarm didn't go off — I think my phone updated overnight and reset everything. My entire morning schedule collapsed." },
-        { emoji: "🌊", text: "There was massive flooding on my usual route and every alternate road is backed up. I've been rerouting for an hour." },
-        { emoji: "🏢", text: "My building had a fire drill that lasted over an hour — we couldn't re-enter until the all-clear. Not my call." },
-        { emoji: "🧺", text: "My washing machine broke mid-cycle and I had literally nothing dry to wear. I had to wait for the dryer to finish." },
-        { emoji: "🛗", text: "My building's elevator is broken and I live on the 12th floor. I'm fine, just slightly dead inside." },
-        { emoji: "🤙", text: "A close friend is going through a crisis and called me at 6am. I couldn't hang up — they needed someone." },
-        { emoji: "👶", text: "My child absolutely refused to go to school today. It turned into a full negotiation. We've reached a settlement." },
-        { emoji: "🧠", text: "I had a therapy appointment I forgot to block on my calendar. I can't reschedule with less than 24 hours notice." },
-        { emoji: "🚿", text: "My water heater stopped working this morning. Cold shower at 7am — I needed a moment to recover from that experience." },
-        { emoji: "📦", text: "A courier delivered something I urgently needed to the wrong address. I've spent the last hour chasing it across two postcodes." },
-        { emoji: "🌧️", text: "The rain was so bad this morning that visibility was near zero. I genuinely couldn't drive safely and had to wait it out." },
-        { emoji: "🏥", text: "I had to drop a family member at the hospital — nothing critical, just precautionary, but I had to stay until they were settled." },
-        { emoji: "🗺️", text: "My phone's GPS sent me an entirely wrong route and I ended up 40 minutes in the opposite direction before I noticed." },
-        { emoji: "💻", text: "My laptop wouldn't boot this morning and I spent an hour trying to recover it before I could join from my phone." },
-        { emoji: "🐈", text: "My cat knocked an entire glass of water onto my keyboard. I've been trying to revive it with rice. The prognosis is unclear." },
-        { emoji: "🚂", text: "I missed my train by literally ten seconds — I watched it pull away. The next one isn't for another hour." },
-        { emoji: "😴", text: "My neighbor's dog barked until 3am and I genuinely got about two hours of sleep. I overslept completely." },
-        { emoji: "🛗", text: "I got stuck in a lift for forty minutes this morning. Maintenance got me out but I needed a few minutes after." },
-        { emoji: "☕", text: "I spilled an entire coffee on myself right as I was leaving. Had to go back in and start the morning over." },
-        { emoji: "🔋", text: "My car battery died overnight. I've jump-started it but need to drive around for a bit before it's safe to park again." },
-        { emoji: "📬", text: "I had to sign for an important legal document being delivered this morning — the window was 8–10am and I couldn't leave." },
-        { emoji: "🧯", text: "My smoke alarm went off at 5am for no reason and I couldn't get it to stop for an hour. I'm running entirely on cortisol right now." },
-        { emoji: "🦟", text: "Something bit me overnight and my hand has swollen up. I'm at the clinic waiting to be seen — it looks worse than it probably is." },
+        { tag: 'Traffic', text: "There's waterlogging at Silk Board and Maps is showing 2 hours 10 minutes. If I wait any longer, I'll be stuck till midnight." },
+        { tag: 'Vehicle', text: "My scooter has a puncture and the only mechanic nearby shuts at 8. I have to get it there before that." },
+        { tag: 'Parking', text: "The watchman just called. A tempo has blocked my car in the society parking and they need me to come down and sort it out." },
+        { tag: 'Repairs', text: "The electrician is finally coming to fix the MCB that keeps tripping. He's cancelled twice already, so I can't miss him." },
+        { tag: 'Guests', text: "My relatives arrived early from Nagpur and are waiting outside my flat because I have the only key." },
+        { tag: 'Laptop', text: "My laptop has been forcing an update since 5 PM. If it restarts during the call, it's a 40-minute install anyway. Can we do it tomorrow?" },
+        { tag: 'Health', text: "My physio session for my back is at 8 and the doctor was clear I shouldn't skip it. Missing it means losing the slot for the month." },
+        { tag: 'Festival', text: "There's a Ganpati procession on my road from 8 PM and all the lanes close. If I don't leave now, I can't get into my area at all." },
+        { tag: 'Lift', text: "Our building lift is under maintenance and my parents are on the 14th floor. I need to help them carry up the groceries." },
+        { tag: 'Bandh', text: "There's a bandh called for tomorrow, so I need to stock up on essentials tonight before the shops shut." },
+        { tag: 'SIM', text: "My SIM gets blocked tonight unless I finish re-verification at the store before 9. Without it, I can't even get the OTP to log in." },
+        { tag: 'Pet', text: "The vet is open only till 8 and my dog hasn't eaten since yesterday. I'm taking him now." },
+        { tag: 'Burnout', text: "I've been on calls since 9 AM without lunch. If I stay for another one, I'll be useless in it. Can we do 10 AM tomorrow instead?" },
+        { tag: 'Flat', text: "My flatmate is moving out tonight and the broker needs me there for the handover inspection." },
       ],
       high: [
-        // Creative/absurd — for the brave
-        { emoji: "🕳️", text: "I discovered a wormhole in my closet. It only goes to 2003, so I had to wait for it to cycle back. On the bright side, I remember Beyoncé's first solo album now." },
-        { emoji: "🧿", text: "My house plants staged a coordinated silent protest and blocked the front door. I didn't want to escalate. We're still negotiating." },
-        { emoji: "🌌", text: "The simulation lagged. You probably noticed. My sector was particularly affected and I was stuck between frames for a solid twenty minutes." },
-        { emoji: "🪩", text: "I accidentally walked into a flash mob rehearsal and they needed exactly my body type for the formation. Legally I couldn't just leave." },
-        { emoji: "🧲", text: "My keys became magnetically attracted to my fridge and I had to research the physics of the situation before I could leave. The fridge won, initially." },
-        { emoji: "👁️", text: "A crow dropped a shiny object on my doorstep, which according to three different Reddit threads is either a blessing or a warning. I spent twenty minutes figuring out which." },
-        { emoji: "🔄", text: "I walked through my front door and came out a neighbor's back door. We're both very confused. Their dog seems fine about it." },
-        { emoji: "🫧", text: "I reached into my bag and my hand came out in a different dimension. Getting it back took longer than expected and I had to re-sync my watch afterward." },
-        { emoji: "🦆", text: "A family of ducks blocked my driveway and honestly? They seemed to have a whole agenda. I respected it." },
-        { emoji: "☕", text: "My coffee maker had an existential crisis. It brewed half a cup and then just... stopped. I had to have a talk with it." },
-        { emoji: "🔮", text: "A street astrologer told me Mercury is in retrograde and that I specifically should not make decisions before 10am. I took it seriously." },
-        { emoji: "🌀", text: "My building's elevator got philosophical mid-floor and refused to commit to going up or down for eleven minutes." },
-        { emoji: "🚲", text: "I got my jacket stuck in someone else's bicycle. They were very understanding. I was not." },
-        { emoji: "📱", text: "My phone's GPS took me on a 'scenic route' that I can only describe as its revenge." },
-        { emoji: "🐈", text: "My neighbor's cat sat on my laptop, changed my calendar to a different timezone, and sent a cryptic reply to my team. I was doing damage control." },
-        { emoji: "🦛", text: "There was a hippo on my commute. I understand this raises more questions than it answers. I don't have all of them." },
-        { emoji: "🌮", text: "A food truck spontaneously parked in front of my building and the queue blocked my car in. I couldn't leave. I did eat very well though." },
-        { emoji: "🐿️", text: "A squirrel got into my flat, relocated my keys, and I had to conduct a full investigation to find them. The squirrel is gone. The keys have been found. No comment on the rest." },
-        { emoji: "🪞", text: "I walked past a mirror and my reflection didn't follow for about three seconds. I had to sit with that for a while before I felt okay to drive." },
-        { emoji: "🎪", text: "A circus convoy was parked on my street for reasons nobody could explain. Traffic was moving but I genuinely could not look away for twenty minutes." },
-        { emoji: "🌡️", text: "My smart thermostat decided 4am was a great time to update its firmware and set the heating to 34°C. I woke up in a tropical climate and couldn't function." },
-        { emoji: "🐐", text: "A goat was on my car roof. It seemed very settled. The situation required patience and eventually a biscuit." },
-        { emoji: "🎻", text: "A street violinist set up directly outside my door and played the same four bars for forty minutes. I could not leave without disrupting a clearly emotional moment. I waited." },
-        { emoji: "🧦", text: "I found a sock I've been looking for since February. The discovery led to a reorganization of my entire wardrobe. I don't fully regret it." },
-        { emoji: "🤖", text: "My Roomba trapped me in the kitchen for twenty minutes by blocking the only exit and refusing to reroute. I've since updated its firmware. We are no longer friends." },
-      ]
+        { tag: 'Cow', text: "A cow has sat down in front of our society gate and the watchman says no one should disturb her. I've been waiting 40 minutes. She looks very settled." },
+        { tag: 'Rahu kaal', text: "Rahu kaal runs till 9 PM today and my mother has forbidden any client calls during it. I'm not fighting my mother." },
+        { tag: 'Monkey', text: "A monkey took my office ID card from the balcony. I need to negotiate with it before it reaches the next building." },
+        { tag: 'Baraat', text: "A baraat has blocked the entire road outside. They have a horse, a band and absolutely no intention of moving." },
+        { tag: 'Aunty', text: "My neighbour aunty has trapped me in a conversation about her son's US visa. I've tried to leave three times." },
+        { tag: 'Auto', text: "The auto-wala refused to go anywhere except his side. I am now on his side. I don't know where this is." },
+        { tag: 'Reply-all', text: "I accidentally replied-all 'ok thanks' to the CEO's town hall mail and I need to go lie down for a bit." },
+        { tag: 'Society', text: "The society WhatsApp group has called an emergency meeting about parking stickers and they are taking attendance." },
+        { tag: 'Vastu', text: "My mother has sent a pandit to fix the vastu in my flat. Apparently my desk faces the wrong direction for overtime." },
+        { tag: 'Delivery', text: "My Swiggy order went to the wrong tower, the delivery partner is crying, and somehow I'm the only adult handling it." },
+        { tag: 'Cricket', text: "India needs 12 off the last over and the entire floor is streaming it on office Wi-Fi. The 9 PM call won't connect anyway." },
+        { tag: 'Pandit', text: "The pandit says my stars are only aligned for leaving office before 7 this week. He was very specific. I've already paid him." },
+      ],
     };
 
-    /* ── Boss reactions ── */
-    const allBossLines = {
+    const MANAGERS = {
       micromanager: {
-        low:   ["Acceptable. I've logged it.", "Fine. I'll need that in writing.", "Don't let it happen again. I'm tracking.", "I'll allow it. Barely.", "Noted. Calendar invite me next time."],
-        mid:   ["That's… specific. Suspicious, even.", "I need supporting documents for this.", "Hmm. I am logging this formally.", "Really. I have follow-up questions.", "Send me a detailed incident report."],
-        high:  ["Excuse me? Excuse me?!", "That is not in the employee handbook.", "I need to escalate this to HR.", "I'm auditing your entire schedule.", "This goes in the performance review. Verbatim."],
-        chaos: ["I don't even— WHAT?!", "My spreadsheet CANNOT handle this.", "I'm calling HR. And Legal. And possibly NASA.", "I need to lie down and re-read my management training."],
+        name: 'Rajesh Iyer', initials: 'RI', role: 'Delivery Manager · Teams',
+        ping: "Before you log off, can you update the tracker, send the EOD status and join the 9 PM call with the UK team? Just 10 mins.",
+        idle: 'Waiting for your reply. Read at',
+        moods: ['Grudgingly okay', 'Suspicious', 'Escalating', 'Livid'],
       },
       chill: {
-        low:   ["No worries, we're totally good!", "Happens to everyone, see you soon!", "Take your time, seriously no stress.", "All good! Just ping me when you're here.", "Life happens, don't sweat it."],
-        mid:   ["Oof, rough morning huh? You good?", "That's wild, okay! See you when you're here.", "Lol okay, glad you're alright-ish.", "I mean, fair enough honestly.", "Yikes! Glad you're okay-ish though."],
-        high:  ["Bro… what? 😂 Okay then.", "I'm not even gonna ask. Just come in.", "Okay then, vibes.", "You're something else, I swear.", "lmao okay, that's a new one."],
-        chaos: ["💀💀💀", "I genuinely cannot 😂", "You are actually unhinged and I respect it.", "My guy, what is going ON in your life?"],
+        name: 'Vikram Bhatia', initials: 'VB', role: 'Engineering Manager · WhatsApp',
+        ping: "Hey, any chance you can stay back a bit tonight? Client wants the deck by morning. Totally okay if not.",
+        idle: 'No reply yet. Last seen at',
+        moods: ['Totally fine', 'Amused', 'Impressed', 'Screenshotting'],
       },
       passive: {
-        low:   ["Sure. Fine. Whatever.", "I *guess* that's acceptable.", "*deep breath* ...Okay.", "That's fine. I'll cover for you. Again.", "No, no, it's fine. Really. Totally fine."],
-        mid:   ["Wow. Okay then.", "Sure, that 'happens'. To you. Often.", "Must be nice, honestly.", "Not that anyone ELSE would do that, but...", "Take your time. It's not like we have deadlines."],
-        high:  ["...No comment.", "I'm sure that's true.", "How. Convenient.", "Of course that happened. To you specifically.", "Sure. Sure sure sure."],
-        chaos: ["I'm not dignifying that with a response.", "Sure. That happened. Totally.", "Cool. Cool cool cool. Completely normal.", "I have no words. None. Zero. Goodbye."],
+        name: 'Meenakshi Rao', initials: 'MR', role: 'Program Manager · Teams',
+        ping: "I see you're leaving at 6:30. Must be nice. Saturday's release is still on, right?",
+        idle: 'Typing… Seen at',
+        moods: ['"Fine"', 'Sighing', 'Taking notes', 'Cc-ing HR'],
+      },
+    };
+
+    const allBossLines = {
+      micromanager: {
+        low:   ["Okay. Mark it in the leave tracker and cc me.", "Fine. Share the handover note before you log off.", "Noted. Be online on Teams by 9:30 sharp tomorrow.", "Okay. But I need the status mail tonight itself.", "Alright. Block your calendar next time, please."],
+        mid:   ["Hmm. Can you send a photo? Just for records.", "This is the second time this month. I'm noting it.", "Okay, but who will cover the client call then?", "Please put this on email. Not on WhatsApp.", "Let's discuss in our 1:1. I've added 30 minutes."],
+        high:  ["What? I'll have to escalate this to the delivery head.", "This is not acceptable. Looping in HR.", "This is going in your mid-year review. Verbatim.", "Please don't send such messages on the project group."],
+        chaos: ["Forwarding this to HR, Legal and the client.", "Even the onsite team is laughing. Call me. Now.", "My Excel tracker cannot even record this.", "Mandatory 8 AM call tomorrow. Camera on."],
+      },
+      chill: {
+        low:   ["No problem yaar, take care. We'll manage.", "Totally fine. Ping me tomorrow.", "Done, I'll tell the client Monday.", "Go, go. Family first.", "Arre, no worries. Log off."],
+        mid:   ["Haha okay, rough day. See you tomorrow.", "Fair enough. I'll ask Sneha to cover.", "Okay, but tomorrow you're on the 9 AM call.", "Sounds stressful. Sort it out first.", "Okay, just update Jira when you can."],
+        high:  ["Bro, what. Okay fine, go.", "Not even going to ask. See you tomorrow.", "Haha, that's a new one. Approved.", "You should be writing web series, honestly."],
+        chaos: ["Screenshotting this for the team offsite.", "Best excuse I've ever received. Go.", "I'm laughing on the client call. Thanks.", "Leave approved purely for creativity."],
+      },
+      passive: {
+        low:   ["Sure. Others are staying, but sure.", "Okay. I'll do it myself then. Like always.", "No no, it's fine. Completely fine.", "Hope you feel better. The deadline won't.", "Noted. Thanks for letting me know at 7:45 PM."],
+        mid:   ["Interesting how this happens on release days.", "Must be nice to have such an eventful life.", "Okay. I'll tell the team you had a 'situation'.", "Some of us don't get tankers, I suppose.", "Fine. I've moved your tasks to Saturday."],
+        high:  ["Wow. Okay.", "How convenient.", "I'm sure that's exactly what happened.", "I'll be sure to mention this in the appraisal."],
+        chaos: ["Not even replying to this.", "Wonderful. Truly. I'll inform the client.", "Seen.", "K."],
       },
     };
     let currentPersonality = 'micromanager';
     let bossLines = allBossLines[currentPersonality];
+    let currentExcuse = null;
+    let logToastTimer = null;
+    let pingTime = '';
+
+    const pad = n => String(n).padStart(2, '0');
+    function clockText(date = new Date()) { return `${pad(date.getHours())}:${pad(date.getMinutes())}`; }
+    function tierOf(level) { return level <= 3 ? 'low' : level <= 7 ? 'mid' : 'high'; }
+    function lineTier(level) { return level <= 3 ? 'low' : level <= 7 ? 'mid' : level === 8 ? 'high' : 'chaos'; }
+
+    function restart(el, cls) {
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    }
+
+    /* ── Manager ── */
+    function renderManager() {
+      const m = MANAGERS[currentPersonality];
+      document.getElementById('mgr-initials').textContent = m.initials;
+      document.getElementById('mgr-name').textContent = m.name;
+      document.getElementById('mgr-role').textContent = m.role;
+      document.getElementById('ping-text').textContent = m.ping;
+      document.getElementById('remarks-label').textContent = 'Remarks · ' + m.name;
+      restart(document.getElementById('ping-text'), 'swap');
+    }
+
+    function setIdleRemark() {
+      const m = MANAGERS[currentPersonality];
+      const speech = document.getElementById('speech');
+      speech.textContent = `${m.idle} ${pingTime}.`;
+      speech.className = 'speech idle';
+      document.getElementById('mood').textContent = 'Expectant';
+    }
 
     function setPersonality(p) {
+      if (!MANAGERS[p]) return;
       currentPersonality = p;
       bossLines = allBossLines[p];
-      document.querySelectorAll('.personality-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById('pers-' + p).classList.add('active');
+      document.querySelectorAll('.personality-btn').forEach(b => {
+        const active = b.id === 'pers-' + p;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      renderManager();
+      if (currentExcuse) updateBossReaction(currentExcuse.level);
+      else { setIdleRemark(); updateTrustUI(getGameState().trust); }
     }
 
-    /* ── Boss face states ── */
-    function setBossState(level) {
-      const wrap = document.getElementById('boss-wrap');
-      const browL = document.getElementById('brow-l');
-      const browR = document.getElementById('brow-r');
-      const mouth = document.getElementById('mouth');
-      const eyeL = document.getElementById('eye-l');
-      const eyeR = document.getElementById('eye-r');
-      const pupilL = document.getElementById('pupil-l');
-      const pupilR = document.getElementById('pupil-r');
-      const sweat1 = document.getElementById('sweat1');
-      const sweat2 = document.getElementById('sweat2');
-      const vein = document.getElementById('vein');
-
-      wrap.classList.remove('shaking');
-
-      if (level <= 3) {
-        // Skeptical — one brow up, thin pursed smile
-        browL.setAttribute('d', 'M34,63 Q44,60 54,62');
-        browR.setAttribute('d', 'M76,58 Q86,55 96,60');
-        mouth.setAttribute('d', 'M55,98 Q65,96 75,98');
-        eyeL.setAttribute('r', '5'); eyeR.setAttribute('r', '5');
-        pupilL.setAttribute('cx','44'); pupilR.setAttribute('cx','86');
-        sweat1.setAttribute('opacity','0'); sweat2.setAttribute('opacity','0'); vein.setAttribute('opacity','0');
-      } else if (level <= 6) {
-        // Suspicious — both brows raised, slight frown
-        browL.setAttribute('d', 'M34,60 Q44,55 54,58');
-        browR.setAttribute('d', 'M76,58 Q86,55 96,60');
-        mouth.setAttribute('d', 'M52,100 Q65,97 78,100');
-        eyeL.setAttribute('r', '6'); eyeR.setAttribute('r', '6');
-        pupilL.setAttribute('cx','43'); pupilR.setAttribute('cx','87');
-        sweat1.setAttribute('opacity','0.5'); sweat2.setAttribute('opacity','0');
-        vein.setAttribute('opacity','0');
-      } else if (level <= 8) {
-        // Aghast — wide eyes, mouth open
-        browL.setAttribute('d', 'M34,57 Q44,51 54,55');
-        browR.setAttribute('d', 'M76,55 Q86,51 96,57');
-        mouth.setAttribute('d', 'M55,95 Q65,108 75,95');
-        eyeL.setAttribute('r', '7'); eyeR.setAttribute('r', '7');
-        pupilL.setAttribute('cx','42'); pupilR.setAttribute('cx','88');
-        sweat1.setAttribute('opacity','1'); sweat2.setAttribute('opacity','0.7');
-        vein.setAttribute('opacity','0');
-      } else {
-        // UNHINGED — eyes max, mouth agape, shake + vein
-        browL.setAttribute('d', 'M34,54 Q44,47 54,52');
-        browR.setAttribute('d', 'M76,52 Q86,47 96,54');
-        mouth.setAttribute('d', 'M53,93 Q65,112 77,93');
-        eyeL.setAttribute('r', '8'); eyeR.setAttribute('r', '8');
-        pupilL.setAttribute('cx','41'); pupilR.setAttribute('cx','89');
-        sweat1.setAttribute('opacity','1'); sweat2.setAttribute('opacity','1');
-        vein.setAttribute('opacity','1');
-        wrap.classList.add('shaking');
-      }
+    function updateBossReaction(level) {
+      const t = lineTier(level);
+      const lines = bossLines[t];
+      const speech = document.getElementById('speech');
+      speech.textContent = lines[Math.floor(Math.random() * lines.length)];
+      speech.className = 'speech';
+      restart(speech, 'swap');
+      document.getElementById('mood').textContent = MANAGERS[currentPersonality].moods[['low', 'mid', 'high', 'chaos'].indexOf(t)];
+      updateTrustUI(getGameState().trust);
     }
 
-    /* ── State ── */
-    /* ── Dice faces ── */
+    /* ── Die ── */
     const DICE_DOTS = {
       1: [[25, 25]],
       2: [[14, 14], [36, 36]],
@@ -924,338 +852,363 @@
       5: [[14, 14], [36, 14], [25, 25], [14, 36], [36, 36]],
       6: [[14, 11], [36, 11], [14, 25], [36, 25], [14, 39], [36, 39]],
     };
-
     function renderDiceFace(n) {
-      const svg = document.getElementById('dice-face');
-      svg.innerHTML = DICE_DOTS[n].map(([cx, cy]) =>
-        `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#fffdf7"/>`
-      ).join('');
+      document.getElementById('dice-face').innerHTML =
+        DICE_DOTS[n].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="4.5"/>`).join('');
     }
 
     function rollDice() {
       const btn = document.getElementById('dice-btn');
-      btn.classList.remove('rolling');
-      void btn.offsetWidth; // reflow to restart animation
+      if (btn.disabled) return;
+      const level = Number(document.getElementById('level').value);
       btn.classList.add('rolling');
       btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      document.getElementById('copy-btn').disabled = true;
+      document.getElementById('log-row').disabled = true;
 
-      // Flicker through faces during roll
       let ticks = 0;
       const flicker = setInterval(() => {
         renderDiceFace(Math.ceil(Math.random() * 6));
         ticks++;
         if (ticks >= 6) {
           clearInterval(flicker);
-          const final = Math.ceil(Math.random() * 6);
-          renderDiceFace(final);
-          generate();
+          try {
+            generate(level);
+          } finally {
+            btn.classList.remove('rolling');
+            btn.disabled = false;
+            btn.setAttribute('aria-busy', 'false');
+            document.getElementById('copy-btn').disabled = !currentExcuse;
+            document.getElementById('log-row').disabled = !currentExcuse;
+          }
         }
       }, 60);
-
-      btn.addEventListener('animationend', () => {
-        btn.classList.remove('rolling');
-        btn.disabled = false;
-      }, { once: true });
     }
 
-    let currentExcuse = null;
-    let trackerOpen = false;
-    let logToastTimer = null;
-
     /* ── Generate ── */
-    function generate() {
-      const level = parseInt(document.getElementById('level').value);
-      let pool;
-      if (level <= 3) pool = excuses.low;
-      else if (level <= 7) pool = excuses.mid;
-      else pool = excuses.high;
+    function generate(level = Number(document.getElementById('level').value)) {
+      const tier = tierOf(level);
+      const pool = excuses[tier];
+      const candidates = pool.filter(e => e.text !== currentExcuse?.text);
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      currentExcuse = { ...pick, level };
 
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      currentExcuse = pick;
-
-      // Card
-      const card = document.getElementById('card');
-      const badge = document.getElementById('badge');
       const excuseEl = document.getElementById('excuse');
+      excuseEl.textContent = pick.text;
+      excuseEl.className = 'reason';
+      restart(excuseEl, 'printed');
 
-      card.className = 'card ' + (level >= 8 ? 'chaos' : level <= 3 ? 'mild' : '');
+      const badge = document.getElementById('badge');
       badge.textContent = getBadgeLabel(level);
+      badge.hidden = false;
+      restart(badge, 'pressed');
 
-      excuseEl.classList.remove('visible');
-      setTimeout(() => {
-        excuseEl.innerHTML = `<span class="emoji-burst">${pick.emoji}</span>${pick.text}`;
-        excuseEl.classList.add('visible');
-      }, 200);
-
-      // Boss
-      setBossState(level);
-      let lines;
-      if (level <= 3) lines = bossLines.low;
-      else if (level <= 6) lines = bossLines.mid;
-      else if (level <= 8) lines = bossLines.high;
-      else lines = bossLines.chaos;
-
-      const speech = document.getElementById('speech');
-      speech.textContent = lines[Math.floor(Math.random() * lines.length)];
-      speech.className = 'speech-bubble ' + (level >= 8 ? 'chaos' : level <= 3 ? 'mild' : '');
-
-      // Show action buttons
-      document.getElementById('card-actions').style.display = 'flex';
-      document.getElementById('copy-btn').textContent = '📄 Copy';
+      const code = { low: 'G', mid: 'S', high: 'D' }[tier];
+      document.getElementById('excuse-no').textContent = `No. ${code}-${pad(pool.indexOf(pick) + 1)} · ${pick.tag}`;
+      document.getElementById('log-points').textContent = `+${tier === 'low' ? 10 : tier === 'mid' ? 25 : 50}`;
+      document.getElementById('copy-btn').textContent = 'Copy reply';
       document.getElementById('copy-btn').classList.remove('copied');
-      document.getElementById('log-row').style.display = '';
+      document.getElementById('copy-btn').disabled = false;
+      document.getElementById('log-row').disabled = false;
       document.getElementById('log-toast').textContent = '';
+      updateBossReaction(level);
     }
 
     function getBadgeLabel(level) {
-      if (level <= 3) return "✅ Actually Usable";
-      if (level <= 6) return "🤔 Needs Some Selling";
-      if (level <= 8) return "🫣 Full Send";
-      return "🤯 COMPLETELY UNHINGED";
+      if (level <= 3) return 'Genuine';
+      if (level <= 7) return 'Needs selling';
+      if (level <= 8) return 'Full drama';
+      return 'Unhinged';
     }
 
-    document.getElementById('level').addEventListener('input', function() {
-      document.getElementById('level-display').textContent = this.value;
+    function updateLever(value) {
+      const level = Number(value);
+      document.getElementById('level-display').textContent = pad(level);
+      document.getElementById('level-word').textContent = getBadgeLabel(level);
+      document.getElementById('level').setAttribute('aria-valuetext', `${level} of 10: ${getBadgeLabel(level)}`);
+      const tier = tierOf(level);
+      ['low', 'mid', 'high'].forEach(t => document.getElementById('zone-' + t).classList.toggle('on', t === tier));
+    }
+    document.getElementById('level').addEventListener('input', function () { updateLever(this.value); });
+
+    /* ── Tabs ── */
+    const TABS = ['today', 'register', 'record'];
+    function showTab(name, focus = false) {
+      TABS.forEach(t => {
+        const tab = document.getElementById('tab-' + t);
+        const on = t === name;
+        tab.setAttribute('aria-selected', String(on));
+        tab.setAttribute('tabindex', on ? '0' : '-1');
+        document.getElementById('panel-' + t).hidden = !on;
+        if (on && focus) tab.focus();
+      });
+    }
+    document.getElementById('tabs').addEventListener('keydown', e => {
+      const current = TABS.findIndex(t => document.getElementById('tab-' + t).getAttribute('aria-selected') === 'true');
+      let next = null;
+      if (e.key === 'ArrowRight') next = (current + 1) % TABS.length;
+      if (e.key === 'ArrowLeft') next = (current + TABS.length - 1) % TABS.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = TABS.length - 1;
+      if (next !== null) { e.preventDefault(); showTab(TABS[next], true); }
     });
 
-    /* ── Ranks ── */
+    /* ── Designations and appraisal stamps ── */
     const RANKS = [
-      { min: 0,   max: 49,  icon: '🎓', name: 'Intern' },
-      { min: 50,  max: 149, icon: '📎', name: 'Associate' },
-      { min: 150, max: 299, icon: '🏅', name: 'Senior Excuse Officer' },
-      { min: 300, max: 499, icon: '💼', name: 'VP of Lateness' },
-      { min: 500, max: Infinity, icon: '👑', name: 'Chief Absence Officer' },
+      { min: 0,   max: 49,  icon: 'E1', name: 'Fresher' },
+      { min: 50,  max: 149, icon: 'E2', name: 'Associate' },
+      { min: 150, max: 299, icon: 'E3', name: 'Senior Associate' },
+      { min: 300, max: 499, icon: 'M1', name: 'Team Lead' },
+      { min: 500, max: Infinity, icon: 'M2', name: 'AVP, Strategic Absence' },
     ];
 
-    /* ── Achievements ── */
     const ACHIEVEMENTS = [
-      { id: 'first',    icon: '🎯', title: 'First Offense',    desc: 'Logged your very first excuse.' },
-      { id: 'smooth5',  icon: '💬', title: 'Smooth Talker',    desc: 'Logged 5 totally believable excuses.' },
-      { id: 'chaos3',   icon: '🌀', title: 'Chaos Agent',      desc: 'Logged 3 completely unhinged excuses.' },
-      { id: 'repeat',   icon: '🔄', title: 'Repeat Offender',  desc: 'Used the same excuse on the same person 3 times.' },
-      { id: 'method10', icon: '🎭', title: 'Method Actor',     desc: 'Logged 10 unique excuses.' },
-      { id: 'thinIce',  icon: '🧊', title: 'On Thin Ice',      desc: 'Boss trust dropped below 20%.' },
-      { id: 'comeback', icon: '🔥', title: 'The Comeback',     desc: 'Recovered after being fired.' },
+      { id: 'first',    icon: 'A-01', title: 'First Regularisation', desc: 'Filed your first excuse in the register.' },
+      { id: 'smooth5',  icon: 'A-02', title: 'Reliable Resource',    desc: 'Filed 5 genuine excuses.' },
+      { id: 'chaos3',   icon: 'A-03', title: 'Escalation Magnet',    desc: 'Filed 3 full-drama excuses.' },
+      { id: 'repeat',   icon: 'A-04', title: 'Same Tanker Again',    desc: 'Used one excuse 3 times.' },
+      { id: 'method10', icon: 'A-05', title: 'Ten Different Reasons', desc: 'Filed 10 different excuses.' },
+      { id: 'thinIce',  icon: 'A-06', title: 'Put on a PIP',         desc: 'Manager trust fell below 20%.' },
+      { id: 'comeback', icon: 'A-07', title: 'Boomerang Hire',       desc: 'Rejoined after being relieved.' },
     ];
 
-    /* ── Game state ── */
-    function getState() {
-      try { return JSON.parse(localStorage.getItem('excuse-state') || '{}'); }
-      catch { return {}; }
+    /* ── Storage ── */
+    const STORAGE_KEY = 'excuse-prototype';
+    function storageWarning(message, error) {
+      const warning = document.getElementById('storage-warning');
+      warning.textContent = message;
+      warning.hidden = false;
+      if (error) console.error(message, error);
     }
-    function saveState(s) { localStorage.setItem('excuse-state', JSON.stringify(s)); }
+
+    function readStored(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? null : JSON.parse(raw);
+      } catch (error) {
+        storageWarning('Saved progress could not be read. Check browser storage permissions; a fresh card is shown below.', error);
+        return null;
+      }
+    }
+
+    function loadProgress() {
+      const saved = readStored(STORAGE_KEY);
+      const rawState = saved === null ? readStored('excuse-state') : saved.state;
+      const rawLog = saved === null ? readStored('excuse-log') : saved.log;
+      const s = rawState && typeof rawState === 'object' && !Array.isArray(rawState) ? rawState : {};
+      const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
+      const state = {
+        xp: nonnegative(s.xp) ? s.xp : 0,
+        trust: Number.isFinite(s.trust) ? Math.max(0, Math.min(100, s.trust)) : 100,
+        lowCount: nonnegative(s.lowCount) ? s.lowCount : 0,
+        chaosCount: nonnegative(s.chaosCount) ? s.chaosCount : 0,
+        unlocked: Array.isArray(s.unlocked) ? [...new Set(s.unlocked.filter(id => ACHIEVEMENTS.some(a => a.id === id)))] : [],
+      };
+      const log = Array.isArray(rawLog) ? rawLog.filter(e => e && typeof e.text === 'string'
+        && nonnegative(e.count) && e.count > 0
+        && ['low', 'mid', 'high'].includes(e.tier)).map(e => ({
+          text: e.text, count: e.count, tier: e.tier,
+          ...(typeof e.tag === 'string' ? { tag: e.tag } : {}),
+          lastUsed: typeof e.lastUsed === 'string' ? e.lastUsed : '',
+          ...(e.outcome === 'won' || e.outcome === 'lost' ? { outcome: e.outcome } : {}),
+        })) : [];
+      if ((rawLog !== null && (!Array.isArray(rawLog) || log.length !== rawLog.length))
+        || (rawState !== null && rawState !== s)
+        || (s.xp !== undefined && !nonnegative(s.xp))
+        || (s.lowCount !== undefined && !nonnegative(s.lowCount))
+        || (s.chaosCount !== undefined && !nonnegative(s.chaosCount))
+        || (s.trust !== undefined && (!Number.isFinite(s.trust) || s.trust < 0 || s.trust > 100))
+        || (s.unlocked !== undefined && (!Array.isArray(s.unlocked)
+          || s.unlocked.some(id => !ACHIEVEMENTS.some(a => a.id === id))))) {
+        storageWarning('Some saved progress was invalid. Valid entries were restored; invalid values were reset.');
+      }
+      return { state, log };
+    }
+
+    let progress = loadProgress();
+    function getState() { return structuredClone(progress.state); }
+    function getLog() { return structuredClone(progress.log); }
+    function saveProgress(log, state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, log }));
+      } catch (error) {
+        storageWarning('Progress was not saved. Allow browser storage or free up space, then try again.', error);
+        return false;
+      }
+      progress = structuredClone({ state, log });
+      return true;
+    }
+    function saveState(state) { return saveProgress(getLog(), state); }
+    function saveLog(log) { return saveProgress(log, getState()); }
 
     function getGameState() {
       const s = getState();
-      return {
-        xp: s.xp || 0,
-        trust: s.trust !== undefined ? s.trust : 100,
-        unlocked: s.unlocked || [],
-        lowCount: s.lowCount || 0,
-        chaosCount: s.chaosCount || 0,
-      };
+      return { xp: s.xp || 0, trust: s.trust !== undefined ? s.trust : 100, unlocked: s.unlocked || [], lowCount: s.lowCount || 0, chaosCount: s.chaosCount || 0 };
     }
 
     function updateRankUI(xp) {
-      const rank = RANKS.find(r => xp >= r.min && xp <= r.max) || RANKS[RANKS.length - 1];
-      const next = RANKS.find(r => r.min > xp);
+      const rankIdx = Math.max(0, RANKS.findIndex(r => xp >= r.min && xp <= r.max));
+      const rank = RANKS[rankIdx];
+      const next = RANKS[rankIdx + 1];
       document.getElementById('rank-icon').textContent = rank.icon;
       document.getElementById('rank-name').textContent = rank.name;
-      document.getElementById('xp-val').textContent = xp;
-      const pct = next ? Math.round(((xp - rank.min) / (next.min - rank.min)) * 100) : 100;
-      document.getElementById('xp-bar').style.width = pct + '%';
+      document.getElementById('ladder').innerHTML = RANKS.map((r, i) =>
+        `<li class="${i < rankIdx ? 'done' : i === rankIdx ? 'current' : ''}"${i === rankIdx ? ' aria-current="step"' : ''}><b>${r.icon}</b>${escHtml(r.name)}</li>`).join('');
+      const pct = next ? (xp - rank.min) / (next.min - rank.min) : 1;
+      document.getElementById('xp-bar').style.transform = `scaleX(${pct})`;
+      document.getElementById('xp-val').textContent = next ? `${xp} / ${next.min}` : `${xp} pts`;
+      document.getElementById('xp-track').setAttribute('aria-label', next ? `${next.min - xp} points to ${next.name}` : 'Highest designation reached');
     }
 
     function updateTrustUI(trust) {
       const pct = Math.max(0, Math.min(100, trust));
       const fill = document.getElementById('trust-fill');
-      const val = document.getElementById('trust-val');
-      const btn = document.getElementById('recover-btn');
-      fill.style.width = pct + '%';
-      fill.style.background = pct > 60 ? '#22c55e' : pct > 30 ? '#f59e0b' : '#ef4444';
-      val.textContent = pct + '%';
-      val.style.color = pct > 60 ? '#16a34a' : pct > 30 ? '#d97706' : '#dc2626';
-      if (pct <= 0) {
-        document.getElementById('speech').textContent = 'Pack your things. WE ARE DONE.';
-        document.getElementById('speech').className = 'speech-bubble chaos';
-        btn.style.display = 'block';
-      } else {
-        btn.style.display = 'none';
+      fill.style.transform = `scaleX(${pct / 100})`;
+      fill.classList.toggle('low', pct <= 30);
+      document.getElementById('trust-val').textContent = pct + '%';
+      document.getElementById('trust-meter').setAttribute('aria-label', `Trust ${pct}%`);
+      const fired = pct <= 0;
+      document.getElementById('recover-btn').hidden = !fired;
+      document.getElementById('relieved').hidden = !fired;
+      document.getElementById('trust-note').textContent = fired
+        ? 'You have been relieved. HR may allow you back on probation.'
+        : pct <= 30 ? 'One more big one and HR gets involved.' : 'Every filed excuse costs trust. Genuine ones cost less.';
+      if (fired) {
+        const speech = document.getElementById('speech');
+        speech.textContent = 'Please collect your relieving letter from HR. Full and final settlement in 45 days.';
+        speech.className = 'speech';
+        document.getElementById('mood').textContent = 'Done with you';
       }
-    }
-
-    function launchConfetti() {
-      const canvas = document.getElementById('confetti-canvas');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      canvas.style.display = 'block';
-      const ctx = canvas.getContext('2d');
-      const colors = ['#f4511e','#e91e8c','#0ea5e9','#22c55e','#f59e0b','#a855f7'];
-      const pieces = Array.from({length: 90}, () => ({
-        x: Math.random() * canvas.width, y: -20,
-        r: Math.random() * 6 + 3,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        vx: (Math.random() - 0.5) * 5,
-        vy: Math.random() * 3 + 2,
-        angle: Math.random() * 360,
-        spin: (Math.random() - 0.5) * 6,
-        rect: Math.random() > 0.5,
-      }));
-      let frame = 0;
-      function tick() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pieces.forEach(p => {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.angle += p.spin;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.angle * Math.PI / 180);
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = Math.max(0, 1 - frame / 80);
-          if (p.rect) ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
-          else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); }
-          ctx.restore();
-        });
-        if (++frame < 90) requestAnimationFrame(tick);
-        else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.style.display = 'none'; }
-      }
-      tick();
     }
 
     function showAchievement(ach) {
-      document.getElementById('ach-icon').textContent = ach.icon;
-      document.getElementById('ach-title').textContent = '🏆 ' + ach.title;
+      document.getElementById('ach-icon').textContent = `Appraisal stamp ${ach.icon}`;
+      document.getElementById('ach-title').textContent = ach.title;
       document.getElementById('ach-desc').textContent = ach.desc;
       const toast = document.getElementById('ach-toast');
+      toast.classList.remove('show');
+      void toast.offsetWidth;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 3500);
-      launchConfetti();
+      setTimeout(() => toast.classList.remove('show'), 3800);
     }
 
-    function checkAchievements(gs, log, tier) {
+    function checkAchievements(gs, log) {
       const s = getState();
       const unlocked = s.unlocked || [];
       const toCheck = [];
-
-      if (!unlocked.includes('first') && log.length >= 1)
-        toCheck.push('first');
-      if (!unlocked.includes('smooth5') && gs.lowCount >= 5)
-        toCheck.push('smooth5');
-      if (!unlocked.includes('chaos3') && gs.chaosCount >= 3)
-        toCheck.push('chaos3');
-      const unique = new Set(log.map(e => e.text)).size;
-      if (!unlocked.includes('method10') && unique >= 10)
-        toCheck.push('method10');
-      const repeats = log.filter(e => e.count >= 3);
-      if (!unlocked.includes('repeat') && repeats.length >= 1)
-        toCheck.push('repeat');
-      if (!unlocked.includes('thinIce') && gs.trust < 20)
-        toCheck.push('thinIce');
-
+      if (!unlocked.includes('first') && log.length >= 1) toCheck.push('first');
+      if (!unlocked.includes('smooth5') && gs.lowCount >= 5) toCheck.push('smooth5');
+      if (!unlocked.includes('chaos3') && gs.chaosCount >= 3) toCheck.push('chaos3');
+      if (!unlocked.includes('method10') && new Set(log.map(e => e.text)).size >= 10) toCheck.push('method10');
+      if (!unlocked.includes('repeat') && log.some(e => e.count >= 3)) toCheck.push('repeat');
+      if (!unlocked.includes('thinIce') && gs.trust < 20) toCheck.push('thinIce');
       if (toCheck.length) {
         s.unlocked = [...unlocked, ...toCheck];
-        saveState(s);
-        // Show first newly unlocked
+        if (!saveState(s)) return;
+        renderAchievements();
         const ach = ACHIEVEMENTS.find(a => a.id === toCheck[0]);
-        if (ach) setTimeout(() => showAchievement(ach), 600);
+        if (ach) setTimeout(() => showAchievement(ach), 450);
       }
     }
 
     function recover() {
       const s = getState();
+      if (s.trust > 0) return;
       s.trust = 30;
       const unlocked = s.unlocked || [];
+      let achievement = null;
       if (!unlocked.includes('comeback')) {
         s.unlocked = [...unlocked, 'comeback'];
-        const ach = ACHIEVEMENTS.find(a => a.id === 'comeback');
-        if (ach) setTimeout(() => showAchievement(ach), 400);
+        achievement = ACHIEVEMENTS.find(a => a.id === 'comeback');
       }
-      saveState(s);
+      if (!saveState(s)) return;
+      if (achievement) setTimeout(() => showAchievement(achievement), 300);
+      renderAchievements();
       updateTrustUI(30);
-      document.getElementById('speech').textContent = '...Fine. One more chance. Don\'t make me regret this.';
-      document.getElementById('speech').className = 'speech-bubble';
+      const speech = document.getElementById('speech');
+      speech.textContent = 'HR has approved your rejoining. Probation restarts today. Please don\'t make me regret this.';
+      speech.className = 'speech';
+      document.getElementById('mood').textContent = 'Watching closely';
     }
 
-    /* ── Tracker (localStorage) ── */
-    function getLog() {
-      try { return JSON.parse(localStorage.getItem('excuse-log') || '[]'); }
-      catch { return []; }
-    }
-    function saveLog(log) { localStorage.setItem('excuse-log', JSON.stringify(log)); }
-
+    /* ── Register ── */
     function logExcuse() {
       if (!currentExcuse) return;
       const log = getLog();
-      const level = parseInt(document.getElementById('level').value);
-      const tier = level <= 3 ? 'low' : level <= 7 ? 'mid' : 'high';
-
+      const tier = tierOf(currentExcuse.level);
+      const now = new Date();
+      const stamp = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + clockText(now);
       const idx = log.findIndex(e => e.text === currentExcuse.text);
       if (idx >= 0) {
         log[idx].count++;
-        log[idx].lastUsed = new Date().toLocaleDateString();
+        log[idx].lastUsed = stamp;
+        delete log[idx].outcome;
       } else {
-        log.unshift({ text: currentExcuse.text, emoji: currentExcuse.emoji, count: 1, tier,
-          lastUsed: new Date().toLocaleDateString() });
+        log.unshift({ text: currentExcuse.text, tag: currentExcuse.tag, count: 1, tier, lastUsed: stamp });
       }
-      saveLog(log);
-
-      // Game state update
       const s = getState();
       const xpGain = tier === 'low' ? 10 : tier === 'mid' ? 25 : 50;
       const trustDmg = tier === 'low' ? -8 : tier === 'mid' ? -18 : -35;
       s.xp = (s.xp || 0) + xpGain;
-      s.trust = Math.max(0, ((s.trust !== undefined ? s.trust : 100) + trustDmg));
+      s.trust = Math.max(0, (s.trust !== undefined ? s.trust : 100) + trustDmg);
       s.lowCount = (s.lowCount || 0) + (tier === 'low' ? 1 : 0);
       s.chaosCount = (s.chaosCount || 0) + (tier === 'high' ? 1 : 0);
-      saveState(s);
+      if (!saveProgress(log, s)) return;
 
       updateRankUI(s.xp);
       updateTrustUI(s.trust);
-      checkAchievements({ ...s, trust: s.trust }, log, tier);
+      checkAchievements(s, log);
       renderTracker();
+      document.getElementById('punched-out').textContent = clockText(now);
+      tickClock();
 
       const toast = document.getElementById('log-toast');
       if (logToastTimer) clearTimeout(logToastTimer);
-      toast.textContent = `+${xpGain} XP · Logged!`;
-      toast.style.opacity = '1';
-      logToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
-
+      toast.textContent = `Filed at ${clockText(now)} · +${xpGain} pts · trust ${trustDmg}%`;
+      logToastTimer = setTimeout(() => { toast.textContent = ''; }, 4000);
     }
 
     function recordOutcome(idx, result) {
       const log = getLog();
-      if (idx < 0 || idx >= log.length) return;
+      if (idx < 0 || idx >= log.length || !['won', 'lost'].includes(result)) return;
       log[idx].outcome = result;
-      saveLog(log);
+      if (!saveLog(log)) return;
       renderTracker();
     }
 
-    function copyExcuse() {
+    async function copyExcuse() {
       if (!currentExcuse) return;
       const btn = document.getElementById('copy-btn');
+      const toast = document.getElementById('log-toast');
       const markCopied = () => {
-        btn.textContent = '✅ Copied!';
+        btn.textContent = 'Copied';
         btn.classList.add('copied');
-        const toast = document.getElementById('log-toast');
-        toast.textContent = 'Copied to clipboard!';
-        toast.style.opacity = '1';
+        toast.textContent = `Copied. Paste it in ${MANAGERS[currentPersonality].role.split('· ')[1]}.`;
         if (logToastTimer) clearTimeout(logToastTimer);
-        logToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2000);
-        setTimeout(() => { btn.textContent = '📄 Copy'; btn.classList.remove('copied'); }, 2000);
+        logToastTimer = setTimeout(() => { toast.textContent = ''; }, 2500);
+        setTimeout(() => { btn.textContent = 'Copy reply'; btn.classList.remove('copied'); }, 2000);
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(currentExcuse.text).then(markCopied).catch(() => fallbackCopy());
-      } else {
-        fallbackCopy();
-      }
-      function fallbackCopy() {
+      const text = currentExcuse.text;
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+        await navigator.clipboard.writeText(text);
+        markCopied();
+      } catch (error) {
         const ta = document.createElement('textarea');
-        ta.value = currentExcuse.text;
+        ta.value = text;
         ta.style.cssText = 'position:fixed;opacity:0';
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        markCopied();
+        let copied = false;
+        try { copied = document.execCommand('copy'); }
+        catch (fallbackError) { console.error('Clipboard fallback failed', fallbackError); }
+        finally { ta.remove(); btn.focus(); }
+        if (copied) markCopied();
+        else {
+          console.error('Clipboard copy failed', error);
+          toast.textContent = 'Clipboard access was blocked. Select the reason on the card and copy it manually.';
+        }
       }
     }
 
@@ -1267,75 +1220,93 @@
       const tbody = document.getElementById('tracker-tbody');
       const footer = document.getElementById('tracker-footer');
 
-      const total = log.reduce((s, e) => s + e.count, 0);
+      const total = log.reduce((sum, e) => sum + e.count, 0);
       const rated = log.filter(e => e.outcome);
       const won = log.filter(e => e.outcome === 'won').length;
       const successRate = rated.length > 0 ? Math.round((won / rated.length) * 100) : null;
       meta.textContent = log.length > 0
-        ? `${log.length} unique · ${total} uses${successRate !== null ? ` · ${successRate}% success rate` : ''}`
+        ? `${log.length} reasons · ${total} uses${successRate !== null ? ` · ${successRate}% success` : ''}`
         : 'No entries yet';
+      document.getElementById('register-count').textContent = log.length ? ` ${log.length}` : '';
 
       if (log.length === 0) {
         empty.style.display = 'block';
         table.style.display = 'none';
         footer.style.display = 'none';
+        tbody.innerHTML = '';
         return;
       }
-
       empty.style.display = 'none';
       table.style.display = 'table';
-      footer.style.display = 'block';
+      footer.style.display = 'flex';
 
-      tbody.innerHTML = log.map((e, i) => `
+      const code = { low: 'G', mid: 'S', high: 'D' };
+      tbody.innerHTML = log.map((e, i) => {
+        const holes = '<i></i>'.repeat(Math.min(e.count, 5)) + (e.count > 5 ? `<span class="mono">+${e.count - 5}</span>` : '');
+        return `
         <tr>
-          <td class="excuse-preview">
-            <span style="font-size:1.1rem;margin-right:0.4rem">${e.emoji}</span>
-            <span class="excuse-preview-short">${e.text}</span>
-          </td>
-          <td><span class="count-pill${e.count >= 3 ? ' hi' : ''}">${e.count}×</span></td>
-          <td class="outcome-cell">
-            ${e.outcome === 'won'
-              ? '<span class="outcome-set won">👍 Worked</span>'
-              : e.outcome === 'lost'
-              ? '<span class="outcome-set lost">👎 Busted</span>'
-              : `<button class="outcome-pick" onclick="recordOutcome(${i},'won')">👍</button><button class="outcome-pick" onclick="recordOutcome(${i},'lost')">👎</button>`
-            }
-          </td>
-          <td><button class="btn-sm" onclick="deleteEntry(${i})" title="Remove">✕</button></td>
-        </tr>
-      `).join('');
+          <td class="no">${pad(log.length - i)}·${code[e.tier]}</td>
+          <td class="why">${escHtml(e.text)}<small>${e.tag ? escHtml(e.tag) + ' · ' : ''}${escHtml(getBadgeLabel(e.tier === 'low' ? 1 : e.tier === 'mid' ? 5 : 8))}${e.lastUsed ? ' · last filed ' + escHtml(e.lastUsed) : ''}</small></td>
+          <td class="used"><span class="holes" aria-label="${e.count} ${e.count === 1 ? 'use' : 'uses'}">${holes}</span></td>
+          <td class="verdict-cell"><div class="verdict" role="group" aria-label="Did it work?">
+            <button type="button" class="outcome-pick${e.outcome === 'won' ? ' won' : ''}" onclick="recordOutcome(${i},'won')" aria-pressed="${e.outcome === 'won'}">Worked</button>
+            <button type="button" class="outcome-pick${e.outcome === 'lost' ? ' lost' : ''}" onclick="recordOutcome(${i},'lost')" aria-pressed="${e.outcome === 'lost'}">Caught</button>
+          </div></td>
+          <td class="del"><button type="button" class="x-btn" onclick="deleteEntry(${i})" aria-label="Remove from register">×</button></td>
+        </tr>`;
+      }).join('');
     }
 
     function deleteEntry(i) {
       const log = getLog();
       log.splice(i, 1);
-      saveLog(log);
+      if (!saveLog(log)) return;
       renderTracker();
     }
 
     function clearTracker() {
-      if (!confirm('Clear all logged excuses?')) return;
-      localStorage.removeItem('excuse-log');
+      if (!confirm('Clear every entry in the register? Points and trust stay as they are.')) return;
+      if (!saveLog([])) return;
       renderTracker();
     }
 
-    function toggleTracker() {
-      trackerOpen = !trackerOpen;
-      document.getElementById('tracker-body').classList.toggle('open', trackerOpen);
-      document.getElementById('chevron').classList.toggle('open', trackerOpen);
+    function renderAchievements() {
+      const unlocked = getState().unlocked;
+      document.getElementById('achievement-summary').textContent = `${unlocked.length} / ${ACHIEVEMENTS.length} stamped`;
+      document.getElementById('achievement-list').innerHTML = ACHIEVEMENTS.map(a => {
+        const earned = unlocked.includes(a.id);
+        return `<li class="${earned ? 'unlocked' : ''}"><span class="mono">${a.icon} · ${earned ? 'Stamped' : 'Not yet'}</span><b>${escHtml(a.title)}</b>${escHtml(a.desc)}</li>`;
+      }).join('');
     }
 
     function escHtml(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function tickClock() {
+      const now = new Date();
+      document.getElementById('clock-now').textContent = clockText(now);
+      document.getElementById('clock-date').textContent = now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
     }
 
     // Init
-    renderDiceFace(Math.ceil(Math.random() * 6));
-    renderTracker();
-    const _gs = getGameState();
-    updateRankUI(_gs.xp);
-    updateTrustUI(_gs.trust);
+    (function init() {
+      const now = new Date();
+      pingTime = clockText(new Date(now.getTime() - 4 * 60000));
+      document.getElementById('ping-time').textContent = pingTime;
+      document.getElementById('card-date').textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      tickClock();
+      setInterval(tickClock, 30000);
+      renderDiceFace(3);
+      updateLever(document.getElementById('level').value);
+      renderManager();
+      setIdleRemark();
+      renderTracker();
+      const gs = getGameState();
+      updateRankUI(gs.xp);
+      updateTrustUI(gs.trust);
+      renderAchievements();
+    })();
   </script>
-  <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;display:none"></canvas>
 </body>
 </html>
